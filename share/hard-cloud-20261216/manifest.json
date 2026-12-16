@@ -1,0 +1,742 @@
+{
+  "captured": "2026-12-16T12:41:42+0800",
+  "roles": {
+    "flandre": {
+      "primary": "v3",
+      "turn": 11840,
+      "models": {
+        "v2": {
+          "path": "models/flandre/v2.pt",
+          "updates": 16116,
+          "schema": "wide-156-128x2-v1",
+          "parameters": 219014,
+          "policyHash": "d8f43139ea13d793a0ef812a8fdd9517c338a2a3812f61b2e246c0d873d935a5",
+          "sha256": "f701b3055f08164f74931c539dbac2e579a13199f44a178b03b973140042debb",
+          "bytes": 879653
+        },
+        "v3": {
+          "path": "models/flandre/v3.pt",
+          "updates": 75256,
+          "schema": "duel-156-288x2-v3",
+          "parameters": 1046023,
+          "policyHash": "9d64484383345e923e976f2e59befe7dfbf96e8b17cc3231f713e0dc08f54846",
+          "sha256": "fa08c7a54d2db6c0a97a65c1e10dac37e620db5e4799e1746a825b6715a19a3a",
+          "bytes": 4188117
+        }
+      },
+      "replays": [
+        {
+          "role": "flandre",
+          "difficulty": "hard",
+          "stages": 6,
+          "frames": 107890,
+          "sha256": "09d12b685d3558bb779a6aa4beacb2e6508d5c36e00078f901fa7a2040dcfba5",
+          "falls": 0,
+          "events": [
+            "flandre_stage1",
+            "flandre_stage1_hard",
+            "flandre_stage1_hard_win",
+            "flandre_return_base",
+            "flandre_stage2_hard",
+            "flandre_stage2_hard_win",
+            "flandre_return_base",
+            "flandre_stage3_hard",
+            "flandre_stage3_hard_win",
+            "flandre_return_base",
+            "flandre_stage4_hard",
+            "flandre_stage4_hard_win",
+            "flandre_stage5_hard",
+            "flandre_stage5_hard_win",
+            "flandre_stage6_hard",
+            "flandre_stage6_hard_b",
+            "flandre_stage6_hard_win",
+            "ending/flandreC"
+          ],
+          "windowsVerified": false,
+          "ending": "ending/flandreC",
+          "settled": true,
+          "finalSave": "3ea0b3b7d63376a5a64f866b5217b3cc29f0be643e3d08cfb3a0bc7f1958fcee",
+          "winFrame": 105799,
+          "damage": 530,
+          "chapters": [
+            {
+              "start": 3379,
+              "damage": 90,
+              "observed": true,
+              "win": 14961
+            },
+            {
+              "start": 16295,
+              "damage": 80,
+              "observed": true,
+              "win": 28632
+            },
+            {
+              "start": 30028,
+              "damage": 90,
+              "observed": true,
+              "win": 40208
+            },
+            {
+              "start": 41547,
+              "damage": 90,
+              "observed": true,
+              "win": 51084
+            },
+            {
+              "start": 52026,
+              "damage": 90,
+              "observed": true,
+              "win": 72005
+            },
+            {
+              "start": 72385,
+              "damage": 90,
+              "observed": true,
+              "win": 105799
+            }
+          ],
+          "independentRuns": 2,
+          "path": "replays/flandre-hard-linux.rpy",
+          "bytes": 30899
+        }
+      ]
+    },
+    "kanako": {
+      "primary": "v2",
+      "turn": 168,
+      "models": {
+        "v2": {
+          "path": "models/kanako/v2.pt",
+          "updates": 4466,
+          "schema": "wide-156-128x2-v1",
+          "parameters": 219014,
+          "policyHash": "0b46e138f154983622b7a44419e7b4754c65e682a04216f455540588491b081e",
+          "sha256": "dd396cfed77cf09b1a6e61bf80c1acf45ac1121e24d739fc3db7dcff413ecc8e",
+          "bytes": 879653
+        },
+        "v3": {
+          "path": "models/kanako/v3.pt",
+          "updates": 4485,
+          "schema": "duel-156-288x2-v3",
+          "parameters": 1046023,
+          "policyHash": "1b7f9892e56232728891b082505cf1becaf111be4ca5f3b7a83b556c2804cce6",
+          "sha256": "0b3ea3243caca65a04a8a40b5d55404339dc004a025b304c5efc9f8d645c3a49",
+          "bytes": 4188117
+        }
+      },
+      "replays": [
+        {
+          "role": "kanako",
+          "difficulty": "hard",
+          "stages": 7,
+          "frames": 84400,
+          "sha256": "bd646f43373064c16da1763084fc0e854ccb9dbdcd16e345854e11c3dbf42e86",
+          "falls": 0,
+          "events": [
+            "kanako_stage1",
+            "kanako_stage1_win",
+            "kanako_stage2",
+            "kanako_stage2b",
+            "kanako_stage2_win",
+            "kanako_stage3",
+            "kanako_stage3b",
+            "kanako_stage3_win",
+            "kanako_stage4",
+            "kanako_stage4_win",
+            "kanako_stage5",
+            "kanako_stage5b",
+            "kanako_stage5_win",
+            "kanako_stage6",
+            "kanako_stage6_win",
+            "kanako_stage7",
+            "kanako_stage7_win",
+            "ending/kanako"
+          ],
+          "windowsVerified": false,
+          "ending": "ending/kanako",
+          "settled": true,
+          "finalSave": "00d5561d7bd15e99e92d4fed1572a31fc9b06037c7f98afa59715ccedb492c72",
+          "winFrame": 82291,
+          "damage": 480,
+          "chapters": [
+            {
+              "start": 1985,
+              "damage": 30,
+              "observed": true,
+              "win": 8889
+            },
+            {
+              "start": 9249,
+              "damage": 30,
+              "observed": true,
+              "win": 16489
+            },
+            {
+              "start": 16914,
+              "damage": 90,
+              "observed": true,
+              "win": 31680
+            },
+            {
+              "start": 32223,
+              "damage": 70,
+              "observed": true,
+              "win": 45613
+            },
+            {
+              "start": 46419,
+              "damage": 90,
+              "observed": true,
+              "win": 57442
+            },
+            {
+              "start": 57885,
+              "damage": 80,
+              "observed": true,
+              "win": 69509
+            },
+            {
+              "start": 70412,
+              "damage": 90,
+              "observed": true,
+              "win": 82291
+            }
+          ],
+          "independentRuns": 2,
+          "path": "replays/kanako-hard-linux.rpy",
+          "bytes": 293145
+        }
+      ]
+    },
+    "marisa": {
+      "primary": "v2",
+      "turn": 1811,
+      "models": {
+        "v2": {
+          "path": "models/marisa/v2.pt",
+          "updates": 11037,
+          "schema": "wide-156-128x2-v1",
+          "parameters": 219014,
+          "policyHash": "8ff0cf78de7d660c517c5ed568627e90d6aa8fe622b5c355a1c7b62a9493d900",
+          "sha256": "9edbe37aae0dc4bb73a389408308d1b1c7b58b192531f2ec1c29d253703ffa78",
+          "bytes": 879653
+        },
+        "v3": {
+          "path": "models/marisa/v3.pt",
+          "updates": 12480,
+          "schema": "duel-156-288x2-v3",
+          "parameters": 1046023,
+          "policyHash": "729b29d14b1a2774cb2427836f74c11a80a8e0f09f527e317a4883558a5d03d0",
+          "sha256": "b618a1f4ec4644b36bcd89ccaed25bf2247138d50eda32ff5447d8126c027c0e",
+          "bytes": 4188117
+        }
+      },
+      "replays": [
+        {
+          "role": "marisa",
+          "difficulty": "hard",
+          "stages": 6,
+          "frames": 100118,
+          "sha256": "5b8ae126da13d18f648266fbb6a3fcff781c72448786eb43a2020284b5d4032f",
+          "falls": 0,
+          "events": [
+            "marisa_stage1",
+            "marisa_stage1_win",
+            "marisa_stage2",
+            "marisa_stage2b",
+            "marisa_stage2_win",
+            "marisa_stage3",
+            "marisa_stage3b",
+            "marisa_stage3_win",
+            "marisa_stage4",
+            "marisa_stage4b",
+            "marisa_stage4_win",
+            "marisa_stage5",
+            "marisa_stage5b",
+            "marisa_stage5_win",
+            "marisa_stage6",
+            "marisa_stage6_win",
+            "ending/marisa"
+          ],
+          "windowsVerified": false,
+          "ending": "ending/marisa",
+          "settled": true,
+          "finalSave": "b050ed0bb2239583892db22f11e37a67faeaf3ed16ad3fa840df49af2d68ead0",
+          "winFrame": 98008,
+          "damage": 420,
+          "chapters": [
+            {
+              "start": 1960,
+              "damage": 0,
+              "observed": true,
+              "win": 7646
+            },
+            {
+              "start": 7947,
+              "damage": 90,
+              "observed": true,
+              "win": 21002
+            },
+            {
+              "start": 21345,
+              "damage": 90,
+              "observed": true,
+              "win": 37957
+            },
+            {
+              "start": 38334,
+              "damage": 60,
+              "observed": true,
+              "win": 51914
+            },
+            {
+              "start": 52698,
+              "damage": 90,
+              "observed": true,
+              "win": 65071
+            },
+            {
+              "start": 65613,
+              "damage": 90,
+              "observed": true,
+              "win": 98008
+            }
+          ],
+          "independentRuns": 2,
+          "path": "replays/marisa-hard-linux.rpy",
+          "bytes": 75936
+        }
+      ]
+    },
+    "murasa": {
+      "primary": "v3",
+      "turn": 1484,
+      "models": {
+        "v2": {
+          "path": "models/murasa/v2.pt",
+          "updates": 12281,
+          "schema": "wide-156-128x2-v1",
+          "parameters": 219014,
+          "policyHash": "2c66a2bbeb153dc8171e4a3bb450fba2b63cd0342748e0c71c2828c690064c5e",
+          "sha256": "44593e6b4a27dbc6c0e1301a9c5e9fbe78ae4e4e334d60830698e919b653b815",
+          "bytes": 879653
+        },
+        "v3": {
+          "path": "models/murasa/v3.pt",
+          "updates": 13439,
+          "schema": "duel-156-288x2-v3",
+          "parameters": 1046023,
+          "policyHash": "5e3f8560dba92ac051d142a4b84191c3fd4597eb4e6559f911e796178dff2aa6",
+          "sha256": "d18efd8d94a6302509c88d4b8c4bfcdcb222694294a7ddbeefd1c79d01d8ebe1",
+          "bytes": 4188117
+        }
+      },
+      "replays": [
+        {
+          "role": "murasa",
+          "difficulty": "hard",
+          "stages": 7,
+          "frames": 101974,
+          "sha256": "5a128b1f8e6fffb48b57ad3f5b70200aeae51d345dbb2798d2bca129fc181859",
+          "falls": 0,
+          "events": [
+            "murasa_stage1",
+            "murasa_stage1_win",
+            "murasa_stage2",
+            "murasa_stage2_win",
+            "murasa_stage3",
+            "murasa_stage3b",
+            "murasa_stage3_win",
+            "murasa_stage4",
+            "murasa_stage4b",
+            "murasa_stage4_win",
+            "murasa_stage5",
+            "murasa_stage5b",
+            "murasa_stage5c",
+            "murasa_stage5_win",
+            "murasa_stage6",
+            "murasa_stage6_win",
+            "murasa_stage7",
+            "murasa_stage7_win",
+            "ending/murasa"
+          ],
+          "windowsVerified": false,
+          "ending": "ending/murasa",
+          "settled": true,
+          "finalSave": "84a04e8dea142cf21942a600642366042ed692cb099837f021b5e11cc0fb9056",
+          "winFrame": 99862,
+          "damage": 502,
+          "chapters": [
+            {
+              "start": 1979,
+              "damage": 10,
+              "observed": true,
+              "win": 7891
+            },
+            {
+              "start": 8199,
+              "damage": 70,
+              "observed": true,
+              "win": 19882
+            },
+            {
+              "start": 20316,
+              "damage": 80,
+              "observed": true,
+              "win": 37857
+            },
+            {
+              "start": 38208,
+              "damage": 80,
+              "observed": true,
+              "win": 54277
+            },
+            {
+              "start": 55302,
+              "damage": 92,
+              "observed": true,
+              "win": 68012
+            },
+            {
+              "start": 68406,
+              "damage": 80,
+              "observed": true,
+              "win": 87023
+            },
+            {
+              "start": 87425,
+              "damage": 90,
+              "observed": true,
+              "win": 99862
+            }
+          ],
+          "independentRuns": 2,
+          "path": "replays/murasa-hard-linux.rpy",
+          "bytes": 241333
+        }
+      ]
+    },
+    "reimu": {
+      "primary": "v2",
+      "turn": 1310,
+      "models": {
+        "v2": {
+          "path": "models/reimu/v2.pt",
+          "updates": 14733,
+          "schema": "wide-156-128x2-v1",
+          "parameters": 219014,
+          "policyHash": "ad7d7eddb5e296ea98d2df1007cd94fe09ffcfc72abf04f9a351229cacdb1033",
+          "sha256": "a9d43a2fb7b791ca6731eee2f1dbddc32ff07fac1852bae2e6bafd829d334b8f",
+          "bytes": 879653
+        },
+        "v3": {
+          "path": "models/reimu/v3.pt",
+          "updates": 15183,
+          "schema": "duel-156-288x2-v3",
+          "parameters": 1046023,
+          "policyHash": "ca909c6426b4b41309fee2b17aa3ad5b4e83127d64bc318764cacbce5ca5abcb",
+          "sha256": "a4e6f8891a15e89d1014c99c07920c34f8168e55be6fdc5f10b8aa2f48786ffd",
+          "bytes": 4188117
+        }
+      },
+      "replays": [
+        {
+          "role": "reimu",
+          "difficulty": "hard",
+          "stages": 6,
+          "frames": 91186,
+          "sha256": "5039f3f397618d13e6077c27b77aeb10691cb0736e8abc5304c864614e530999",
+          "falls": 0,
+          "events": [
+            "-",
+            "reimu_stage1",
+            "reimu_stage1_win",
+            "reimu_stage2",
+            "reimu_stage2b",
+            "reimu_stage2_win",
+            "reimu_stage3",
+            "reimu_stage3b",
+            "reimu_stage3_win",
+            "reimu_stage4",
+            "reimu_stage4b",
+            "reimu_stage4_win",
+            "reimu_stage5",
+            "reimu_stage5b",
+            "reimu_stage5c",
+            "reimu_stage5_win",
+            "reimu_stage6",
+            "reimu_stage6_win",
+            "ending/reimu"
+          ],
+          "windowsVerified": false,
+          "ending": "ending/reimu",
+          "settled": true,
+          "finalSave": "5936d1e237283fb61970230e531c07795b9876e55c546ad466558c5b60a24458",
+          "winFrame": 89090,
+          "damage": 410,
+          "chapters": [
+            {
+              "start": 1934,
+              "damage": 10,
+              "observed": true,
+              "win": 7726
+            },
+            {
+              "start": 8031,
+              "damage": 40,
+              "observed": true,
+              "win": 17598
+            },
+            {
+              "start": 17964,
+              "damage": 90,
+              "observed": true,
+              "win": 33007
+            },
+            {
+              "start": 33441,
+              "damage": 90,
+              "observed": true,
+              "win": 50306
+            },
+            {
+              "start": 50724,
+              "damage": 90,
+              "observed": true,
+              "win": 62349
+            },
+            {
+              "start": 62778,
+              "damage": 90,
+              "observed": true,
+              "win": 89090
+            }
+          ],
+          "independentRuns": 2,
+          "path": "replays/reimu-hard-linux.rpy",
+          "bytes": 29571
+        }
+      ]
+    },
+    "toutetu": {
+      "primary": "v2",
+      "turn": 3698,
+      "models": {
+        "v2": {
+          "path": "models/toutetu/v2.pt",
+          "updates": 15930,
+          "schema": "wide-156-128x2-v1",
+          "parameters": 219014,
+          "policyHash": "46d8d5c1ed89fd82176b8ea8737da53dac59887b0b25c82321495ecce5095d53",
+          "sha256": "117832c56e71a8c5b84a68c88de870966bda93834d2748c40db9eefd90dbfa40",
+          "bytes": 879653
+        },
+        "v3": {
+          "path": "models/toutetu/v3.pt",
+          "updates": 21827,
+          "schema": "duel-156-288x2-v3",
+          "parameters": 1046023,
+          "policyHash": "db11ca1dea69c593e93ed7cc0e2c73458a09686a065cb23a9ccaacd478c88eb9",
+          "sha256": "9e63502b793cfaf65647a6b8712bab97b9af6d0981f03f142466bcfc6c2300ef",
+          "bytes": 4188117
+        }
+      },
+      "replays": [
+        {
+          "role": "toutetu",
+          "difficulty": "hard",
+          "stages": 8,
+          "frames": 170791,
+          "sha256": "89031f5f0aa8e6a46b5bbc9a7a3dbe682cee6f0f78185566d6e438f9de71dc98",
+          "falls": 0,
+          "events": [
+            "toutetu_stage1",
+            "toutetu_stage1_win",
+            "toutetu_stage2",
+            "toutetu_stage2_win",
+            "toutetu_stage3",
+            "toutetu_stage3_win",
+            "toutetu_stage4",
+            "toutetu_stage4_win",
+            "toutetu_stage5",
+            "toutetu_stage5_win",
+            "toutetu_stage6",
+            "toutetu_stage6_win",
+            "toutetu_stage7",
+            "toutetu_stage7_win",
+            "toutetu_stage8",
+            "toutetu_stage8_win",
+            "ending/toutetu"
+          ],
+          "windowsVerified": false,
+          "ending": "ending/toutetu",
+          "settled": true,
+          "finalSave": "422e26e6b9a06eadbd09c189697b1aec52318b54aea4e8a8f0c4be69e3fbc7f1",
+          "winFrame": 168692,
+          "damage": 670,
+          "chapters": [
+            {
+              "start": 2072,
+              "damage": 70,
+              "observed": true,
+              "win": 15103
+            },
+            {
+              "start": 15465,
+              "damage": 60,
+              "observed": true,
+              "win": 27610
+            },
+            {
+              "start": 27981,
+              "damage": 90,
+              "observed": true,
+              "win": 61805
+            },
+            {
+              "start": 62274,
+              "damage": 90,
+              "observed": true,
+              "win": 81656
+            },
+            {
+              "start": 82161,
+              "damage": 90,
+              "observed": true,
+              "win": 95579
+            },
+            {
+              "start": 95958,
+              "damage": 90,
+              "observed": true,
+              "win": 113321
+            },
+            {
+              "start": 114396,
+              "damage": 90,
+              "observed": true,
+              "win": 133736
+            },
+            {
+              "start": 135150,
+              "damage": 90,
+              "observed": true,
+              "win": 168692
+            }
+          ],
+          "independentRuns": 2,
+          "path": "replays/toutetu-hard-linux.rpy",
+          "bytes": 60957
+        }
+      ]
+    },
+    "yorigami_js": {
+      "primary": "v3",
+      "turn": 1473,
+      "models": {
+        "v2": {
+          "path": "models/yorigami_js/v2.pt",
+          "updates": 11563,
+          "schema": "wide-156-128x2-v1",
+          "parameters": 219014,
+          "policyHash": "ab67e3387b52996a7f25d71867300419715469bbbe2a5aa56d834ba4436c9d0c",
+          "sha256": "120c76efded43069cc4e146e3486e9b0bbc63f8e20cf371ba58c26288baaf4f5",
+          "bytes": 879653
+        },
+        "v3": {
+          "path": "models/yorigami_js/v3.pt",
+          "updates": 14391,
+          "schema": "duel-156-288x2-v3",
+          "parameters": 1046023,
+          "policyHash": "c298ad184d32e42a2424890a559e4356c981b1dcca08d2dfaaaee5a44c9d9fd2",
+          "sha256": "b3baebd5263de369cff64dbc5854002c3a7177c29080fd71156720cec27e0ac6",
+          "bytes": 4188117
+        }
+      },
+      "replays": [
+        {
+          "role": "yorigami_js",
+          "difficulty": "hard",
+          "stages": 7,
+          "frames": 147272,
+          "sha256": "a5bed07746f2678bfc3aec6e53538846d2fe3cc5f7be7db5f25b9d8883f5abce",
+          "falls": 0,
+          "events": [
+            "yorigami_js_stage1",
+            "yorigami_js_stage1_win",
+            "yorigami_js_stage2",
+            "yorigami_js_stage2_win",
+            "yorigami_js_stage3",
+            "yorigami_js_stage3b",
+            "yorigami_js_stage3_win",
+            "yorigami_js_stage4",
+            "yorigami_js_stage4b",
+            "yorigami_js_stage4_win",
+            "yorigami_js_stage5",
+            "yorigami_js_stage5b",
+            "yorigami_js_stage5_win",
+            "yorigami_js_stage6",
+            "yorigami_js_stage6_win",
+            "yorigami_js_stage7",
+            "yorigami_js_stage7_win",
+            "ending/yorigami_js"
+          ],
+          "windowsVerified": false,
+          "ending": "ending/yorigami_js",
+          "settled": true,
+          "finalSave": "87001f720273b8fb3e70f9c1f6b12a6c34e5c59c71b763e2d2f5928e4e1d95d6",
+          "winFrame": 145180,
+          "damage": 580,
+          "chapters": [
+            {
+              "start": 2026,
+              "damage": 50,
+              "observed": true,
+              "win": 73383
+            },
+            {
+              "start": 73740,
+              "damage": 90,
+              "observed": true,
+              "win": 89407
+            },
+            {
+              "start": 89847,
+              "damage": 90,
+              "observed": true,
+              "win": 100151
+            },
+            {
+              "start": 100851,
+              "damage": 90,
+              "observed": true,
+              "win": 111772
+            },
+            {
+              "start": 113871,
+              "damage": 90,
+              "observed": true,
+              "win": 123037
+            },
+            {
+              "start": 124056,
+              "damage": 80,
+              "observed": true,
+              "win": 134214
+            },
+            {
+              "start": 134654,
+              "damage": 90,
+              "observed": true,
+              "win": 145180
+            }
+          ],
+          "independentRuns": 2,
+          "path": "replays/yorigami_js-hard-linux.rpy",
+          "bytes": 41080
+        }
+      ]
+    }
+  }
+}
