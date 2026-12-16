@@ -2,7 +2,7 @@
   "schema": "th175-normal-native-models-v1",
   "date": "2026-12-02",
   "branch": "autoplay",
-  "scope": "Verified complete Normal replays and historical matching Q-learning weight snapshots",
+  "scope": "Verified complete Normal replays",
   "roles": {
     "kanako": {
       "role": "kanako",
@@ -25,122 +25,7 @@
       "bytes": 350786,
       "sha256": "d9af7875a8a37912ec91a1bfcf3c56f859a5f0e604665c93e5781d6e0343683f",
       "identity": "ae3-6cdef1d9ac6dca570f0e32fa255b67892d4aebab1da97bdce8bdc3674158e2fd",
-      "verification": "verification/kanako.json",
-      "weights": [
-        {
-          "file": "models/kanako/weights/campaign/model.json",
-          "sourceModel": "campaign/model.json",
-          "sourceModelSha256": "62c155532414892f7b1a2f81271c513bad9d6d92bf224c7f649c6260dc91caec",
-          "generation": 11,
-          "qKeys": 31456,
-          "kind": "latest"
-        },
-        {
-          "file": "models/kanako/weights/practice/stage-1/champion.json",
-          "sourceModel": "practice/stage-1/champion.json",
-          "sourceModelSha256": "a09b7f8ca8a3741e406b65afa26fd695aec6e08ddc586979102f49067c3cddec",
-          "generation": 0,
-          "qKeys": 6144,
-          "kind": "champion"
-        },
-        {
-          "file": "models/kanako/weights/practice/stage-1/model.json",
-          "sourceModel": "practice/stage-1/model.json",
-          "sourceModelSha256": "108939f375ea4ab90c95e767d57262563b3c5fde1ecd3f2d058d4d97a9d0de74",
-          "generation": 4,
-          "qKeys": 6144,
-          "kind": "latest"
-        },
-        {
-          "file": "models/kanako/weights/practice/stage-2/champion.json",
-          "sourceModel": "practice/stage-2/champion.json",
-          "sourceModelSha256": "88017a8b834d3173b30ec1fd9e4edeafffa871a3948ab8df64ad6f5e20c28425",
-          "generation": 0,
-          "qKeys": 0,
-          "kind": "champion"
-        },
-        {
-          "file": "models/kanako/weights/practice/stage-2/model.json",
-          "sourceModel": "practice/stage-2/model.json",
-          "sourceModelSha256": "2c08c974472574d7c890388476ade7fe4cf9bbf6d3fb4c962f205f92883065e9",
-          "generation": 1,
-          "qKeys": 1065,
-          "kind": "latest"
-        },
-        {
-          "file": "models/kanako/weights/practice/stage-3/champion.json",
-          "sourceModel": "practice/stage-3/champion.json",
-          "sourceModelSha256": "c4572ec118058c85fedd293a0f6b56edac0a12c097c829caf560b1bf64f26aca",
-          "generation": 1,
-          "qKeys": 2200,
-          "kind": "champion"
-        },
-        {
-          "file": "models/kanako/weights/practice/stage-3/model.json",
-          "sourceModel": "practice/stage-3/model.json",
-          "sourceModelSha256": "28597c8a83623d6154e7ff2dc4f1e2c6f3f817984f8a94a761a600f89fe63df2",
-          "generation": 6,
-          "qKeys": 5923,
-          "kind": "latest"
-        },
-        {
-          "file": "models/kanako/weights/practice/stage-4/champion.json",
-          "sourceModel": "practice/stage-4/champion.json",
-          "sourceModelSha256": "65e2bf2dc1df4650d625ae550e13f23dd19bf2f6f83140a30a1fd248365b05d9",
-          "generation": 1,
-          "qKeys": 1882,
-          "kind": "champion"
-        },
-        {
-          "file": "models/kanako/weights/practice/stage-4/model.json",
-          "sourceModel": "practice/stage-4/model.json",
-          "sourceModelSha256": "3952a171a4dec616024b41e9e258096c3116a7d2adf54da4b7cff77072a16084",
-          "generation": 5,
-          "qKeys": 5808,
-          "kind": "latest"
-        },
-        {
-          "file": "models/kanako/weights/practice/stage-5/champion.json",
-          "sourceModel": "practice/stage-5/champion.json",
-          "sourceModelSha256": "322a821f6793e1de1f2c1be2df82042cff34e8cb71f89c4576d4d691dabc9236",
-          "generation": 9,
-          "qKeys": 6144,
-          "kind": "champion"
-        },
-        {
-          "file": "models/kanako/weights/practice/stage-5/model.json",
-          "sourceModel": "practice/stage-5/model.json",
-          "sourceModelSha256": "c368be170a124a5752a6aa0e42c05060f003207818edd8dd40afcbdbe67b6ac6",
-          "generation": 14,
-          "qKeys": 6144,
-          "kind": "latest"
-        },
-        {
-          "file": "models/kanako/weights/practice/stage-6/model.json",
-          "sourceModel": "practice/stage-6/model.json",
-          "sourceModelSha256": "744bae8425b7ee592d2672d2f980713a589962121de5d9d5e07631bbf375ddf0",
-          "generation": 1,
-          "qKeys": 2223,
-          "kind": "latest"
-        },
-        {
-          "file": "models/kanako/weights/practice/stage-7/champion.json",
-          "sourceModel": "practice/stage-7/champion.json",
-          "sourceModelSha256": "cea5894adf643785b06770548f8db8edfb5b5a4da87b49069bc524d56c99f5c2",
-          "generation": 1,
-          "qKeys": 1933,
-          "kind": "champion"
-        },
-        {
-          "file": "models/kanako/weights/practice/stage-7/model.json",
-          "sourceModel": "practice/stage-7/model.json",
-          "sourceModelSha256": "bc64250205f4cddf6eb7de5c8740e1a7cf97f42da063157632adb243acec44cb",
-          "generation": 4,
-          "qKeys": 4142,
-          "kind": "latest"
-        }
-      ],
-      "recordedRoute": "models/kanako/recorded-route/route.json"
+      "verification": "verification/kanako.json"
     },
     "murasa": {
       "role": "murasa",
@@ -163,90 +48,7 @@
       "bytes": 223242,
       "sha256": "e7d6c59698454614d52725eec0f4ad28de74ea4f3cb0b8b5159450a2f5482fbf",
       "identity": "ae3-4e102968d72c4152598a2cd19d8bb45d9ac363b67e8c5c6fa40c3f8c63db0cb6",
-      "verification": "verification/murasa.json",
-      "weights": [
-        {
-          "file": "models/murasa/weights/campaign/model.json",
-          "sourceModel": "campaign/model.json",
-          "sourceModelSha256": "a4d69988dd7d74d60d2d9aaa9174f14baf83d8e43b8a989553d6aede3add26a9",
-          "generation": 17,
-          "qKeys": 27047,
-          "kind": "latest"
-        },
-        {
-          "file": "models/murasa/weights/practice/stage-1/legacy-model.json",
-          "sourceModel": "practice/stage-1/legacy-model.json",
-          "sourceModelSha256": "d233721b2d5ef4613495be31ed5b9019febd4f85fe3c293ebefac40fc48dbbe0",
-          "generation": 1,
-          "qKeys": 956,
-          "kind": "frozen-v2"
-        },
-        {
-          "file": "models/murasa/weights/practice/stage-2/frozen-model.json",
-          "sourceModel": "practice/stage-2/frozen-model.json",
-          "sourceModelSha256": "9eaefbb20156d97e773552b2635e82e5c05c05a6754446217d4cfa2c50af531d",
-          "generation": 1,
-          "qKeys": 2526,
-          "kind": "frozen-v3"
-        },
-        {
-          "file": "models/murasa/weights/practice/stage-3/champion.json",
-          "sourceModel": "practice/stage-3/champion.json",
-          "sourceModelSha256": "ad1a9a53a7aacf917727da759b72ec9a8bbc753fc082456428e75895a9d100ec",
-          "generation": 1,
-          "qKeys": 6144,
-          "kind": "champion"
-        },
-        {
-          "file": "models/murasa/weights/practice/stage-3/model.json",
-          "sourceModel": "practice/stage-3/model.json",
-          "sourceModelSha256": "76b46ce60307f9aa2e35e66dccfbbe3a561c7b0d71acede439b7573b3e9fa645",
-          "generation": 9,
-          "qKeys": 6144,
-          "kind": "latest"
-        },
-        {
-          "file": "models/murasa/weights/practice/stage-4/model.json",
-          "sourceModel": "practice/stage-4/model.json",
-          "sourceModelSha256": "349efe5accd164536f898d6580ebabb45ea1b3abbe0815eb80707ee66d38575a",
-          "generation": 1,
-          "qKeys": 4241,
-          "kind": "latest"
-        },
-        {
-          "file": "models/murasa/weights/practice/stage-5/model.json",
-          "sourceModel": "practice/stage-5/model.json",
-          "sourceModelSha256": "20de296cf4254e03ad9d362c78743571b4ae6ae11ea22d39d10db87cc796775e",
-          "generation": 1,
-          "qKeys": 1499,
-          "kind": "latest"
-        },
-        {
-          "file": "models/murasa/weights/practice/stage-6/model.json",
-          "sourceModel": "practice/stage-6/model.json",
-          "sourceModelSha256": "b8882abf5d26519818fab3548259f5bb3c6d3838fd27d47e21b4bace5692eab1",
-          "generation": 1,
-          "qKeys": 3621,
-          "kind": "latest"
-        },
-        {
-          "file": "models/murasa/weights/practice/stage-7/champion.json",
-          "sourceModel": "practice/stage-7/champion.json",
-          "sourceModelSha256": "7ca89733478f295595df5e3cd3f9ec8d82c378eab4ae03d5b45c39b246df7f0c",
-          "generation": 1,
-          "qKeys": 2806,
-          "kind": "champion"
-        },
-        {
-          "file": "models/murasa/weights/practice/stage-7/model.json",
-          "sourceModel": "practice/stage-7/model.json",
-          "sourceModelSha256": "7ec382a9003be81647f667115a525880c87a126e3045f52fa10685ff68b6329b",
-          "generation": 31,
-          "qKeys": 6144,
-          "kind": "latest"
-        }
-      ],
-      "recordedRoute": "models/murasa/recorded-route/route.json"
+      "verification": "verification/murasa.json"
     }
   },
   "gameBuild": [
@@ -272,11 +74,5 @@
     "dllSha256": "0b024060904dd526c9aa54a7dbcd46bbb8c4d635c9e99b09b1e4889af385e747",
     "exeSha256": "e70c4c3eebac34d33b8e07e6aaf447f031842ba79e73c4672cfa850bec3055d0",
     "binariesIncluded": false
-  },
-  "trainingSourceSnapshot": {
-    "file": "models/training-source-snapshot.zip",
-    "sha256": "190bdfe0022905cf4344c1309a73e7b8cac9fcccf50b3d58cf9b0c36b9d7dbd9",
-    "members": 322,
-    "bytes": 750981
   }
 }

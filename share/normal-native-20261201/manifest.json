@@ -2,7 +2,7 @@
   "schema": "th175-normal-native-models-v1",
   "date": "2026-12-01",
   "branch": "autoplay",
-  "scope": "Verified complete Normal replays and per-role Q-learning weight snapshots",
+  "scope": "Verified complete Normal replays",
   "roles": {
     "reimu": {
       "role": "reimu",
@@ -24,83 +24,7 @@
       "bytes": 176279,
       "sha256": "43b456eb7ce689c598262a7425238d63bc7bc6cc3a3f021912de4fb8b29a2a0c",
       "identity": "ae3-cdbdab00860433bc8b4b3f1fa6fceb489bb84c2652981670a442f09200e3d362",
-      "verification": "verification/reimu.json",
-      "weights": [
-        {
-          "file": "models/reimu/weights/campaign/model.json",
-          "sourceModel": "campaign/model.json",
-          "sourceModelSha256": "93fca5fa9f12a8a7d1902b47e846fc2cda88c17b9b1d075b1c90a28d5320317c",
-          "generation": 7,
-          "qKeys": 22621,
-          "kind": "latest"
-        },
-        {
-          "file": "models/reimu/weights/practice/stage-1/frozen-model.json",
-          "sourceModel": "practice/stage-1/frozen-model.json",
-          "sourceModelSha256": "692c706a18364b40c98683c4f2fdff5f68cbf2005118429b57be148135340f7a",
-          "generation": 40,
-          "qKeys": 6144,
-          "kind": "frozen-v3"
-        },
-        {
-          "file": "models/reimu/weights/practice/stage-2/champion.json",
-          "sourceModel": "practice/stage-2/champion.json",
-          "sourceModelSha256": "d294b9e94db68ffdb79d7d3939e5e71d816aadf500374604d70213f0ca4b1c12",
-          "generation": 0,
-          "qKeys": 6144,
-          "kind": "champion"
-        },
-        {
-          "file": "models/reimu/weights/practice/stage-2/model.json",
-          "sourceModel": "practice/stage-2/model.json",
-          "sourceModelSha256": "2783de3dccd8b35f2d8d999f1bed32d4a617a66243169ceac1081a14be5ff7fd",
-          "generation": 1,
-          "qKeys": 6144,
-          "kind": "latest"
-        },
-        {
-          "file": "models/reimu/weights/practice/stage-3/champion.json",
-          "sourceModel": "practice/stage-3/champion.json",
-          "sourceModelSha256": "7a5569f9f850aae5b633bebf9fb4779a98158e5994b9ed4480ade482c8d4e706",
-          "generation": 9,
-          "qKeys": 6144,
-          "kind": "champion"
-        },
-        {
-          "file": "models/reimu/weights/practice/stage-3/model.json",
-          "sourceModel": "practice/stage-3/model.json",
-          "sourceModelSha256": "a6f422274b74261648a62c4eb4a422087e8d00c09a629377dfbb8658faa21080",
-          "generation": 10,
-          "qKeys": 6144,
-          "kind": "latest"
-        },
-        {
-          "file": "models/reimu/weights/practice/stage-4/model.json",
-          "sourceModel": "practice/stage-4/model.json",
-          "sourceModelSha256": "65f281111e5c154b241e128dc622d2f2cbd68d59f0c52ae0064e4fba2b1c07f7",
-          "generation": 1,
-          "qKeys": 3041,
-          "kind": "latest"
-        },
-        {
-          "file": "models/reimu/weights/practice/stage-5/model.json",
-          "sourceModel": "practice/stage-5/model.json",
-          "sourceModelSha256": "bac4612981ac5a5a8f304c63ec8a679d32907ec1a6d2f399434fa32aab689153",
-          "generation": 1,
-          "qKeys": 1514,
-          "kind": "latest"
-        },
-        {
-          "file": "models/reimu/weights/practice/stage-6/model.json",
-          "sourceModel": "practice/stage-6/model.json",
-          "sourceModelSha256": "e050b3488738af8647f16f6dc813a74bdd78a37d20e77d57e8374c5c5baeedf7",
-          "generation": 1,
-          "qKeys": 3281,
-          "kind": "latest"
-        }
-      ],
-      "recordedComponents": 7,
-      "route": "models/reimu/recorded-route/route.json"
+      "verification": "verification/reimu.json"
     },
     "marisa": {
       "role": "marisa",
@@ -122,75 +46,7 @@
       "bytes": 231532,
       "sha256": "aa74cb354f385b6219b4e6cba7ca4351872fedc4295a06c6d534ffe5a1832e45",
       "identity": "ae3-8e33dd6d9dd0cae47ecf325874a9eff87f3c390f82eaa4fcfd5415c68563e9c3",
-      "verification": "verification/marisa.json",
-      "weights": [
-        {
-          "file": "models/marisa/weights/campaign/model.json",
-          "sourceModel": "campaign/model.json",
-          "sourceModelSha256": "5c2e7b25a5221b3d4b452de3c451eb22d4ad84390c5c3aa164ac5a62a82b54d9",
-          "generation": 6,
-          "qKeys": 16367,
-          "kind": "latest"
-        },
-        {
-          "file": "models/marisa/weights/practice/stage-1/legacy-model.json",
-          "sourceModel": "practice/stage-1/legacy-model.json",
-          "sourceModelSha256": "5830250525ed3b3bab55f622dbc419e30a12cab6c18ce8b52aa014f64ef83bef",
-          "generation": 1,
-          "qKeys": 559,
-          "kind": "frozen-v2"
-        },
-        {
-          "file": "models/marisa/weights/practice/stage-2/champion.json",
-          "sourceModel": "practice/stage-2/champion.json",
-          "sourceModelSha256": "43e9f47915b46fa6d1a2035fcf46015fb43927f78307074bdaa4126f92085180",
-          "generation": 0,
-          "qKeys": 6144,
-          "kind": "champion"
-        },
-        {
-          "file": "models/marisa/weights/practice/stage-2/model.json",
-          "sourceModel": "practice/stage-2/model.json",
-          "sourceModelSha256": "dc0d6f7d99a2f956f87845f7292c1bcd915fbd6322009b371669cf04edb6b2f1",
-          "generation": 9,
-          "qKeys": 6144,
-          "kind": "latest"
-        },
-        {
-          "file": "models/marisa/weights/practice/stage-3/model.json",
-          "sourceModel": "practice/stage-3/model.json",
-          "sourceModelSha256": "515b49fa6f4f74849b07cde3f2c63105f6aa32520d52ec1accadc271e1efd5c2",
-          "generation": 1,
-          "qKeys": 2429,
-          "kind": "latest"
-        },
-        {
-          "file": "models/marisa/weights/practice/stage-4/model.json",
-          "sourceModel": "practice/stage-4/model.json",
-          "sourceModelSha256": "547e8755ceaf0a9cd6bf307f7232c77a8477100cbef637e1ef13a34aa4426666",
-          "generation": 1,
-          "qKeys": 2312,
-          "kind": "latest"
-        },
-        {
-          "file": "models/marisa/weights/practice/stage-5/model.json",
-          "sourceModel": "practice/stage-5/model.json",
-          "sourceModelSha256": "96ee466f0e9e0ffa7034ffc20b123cd9142fb4c75d9b8ee17f082ab6ea28a6ff",
-          "generation": 1,
-          "qKeys": 1770,
-          "kind": "latest"
-        },
-        {
-          "file": "models/marisa/weights/practice/stage-6/model.json",
-          "sourceModel": "practice/stage-6/model.json",
-          "sourceModelSha256": "80f8de41c4f0b9511677bfeabc1db9e0dde0a2dd49658fde311a64a986452f52",
-          "generation": 1,
-          "qKeys": 2785,
-          "kind": "latest"
-        }
-      ],
-      "recordedComponents": 6,
-      "route": "models/marisa/recorded-route/route.json"
+      "verification": "verification/marisa.json"
     }
   },
   "gameBuild": [
@@ -211,12 +67,6 @@
     }
   ],
   "traceIncluded": false,
-  "trainingSourceSnapshot": {
-    "file": "models/training-source-snapshot.zip",
-    "sha256": "6da3394246d0aaf6d50c1bcba788d24a2de92bc57a2389924ccce6db22ea28db",
-    "members": 322,
-    "bytes": 750981
-  },
   "nativePlayer": {
     "format": "RPY container format 2 / recorder 4; requires VBND compact initial bounds support",
     "dllSha256": "0b024060904dd526c9aa54a7dbcd46bbb8c4d635c9e99b09b1e4889af385e747",

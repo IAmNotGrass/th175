@@ -34,8 +34,7 @@
       "knockdowns": 1,
       "continues": 1,
       "syncChecks": 1584,
-      "verification": "verification/yorigami_js.json",
-      "model": "models/yorigami_js/latest-q.json"
+      "verification": "verification/yorigami_js.json"
     },
     "kanako": {
       "file": "replays/kanako-easy-windows-live.rpy",
@@ -50,8 +49,7 @@
       "knockdowns": 1,
       "continues": 1,
       "syncChecks": 1535,
-      "verification": "verification/kanako.json",
-      "model": "models/kanako/latest-q.json"
+      "verification": "verification/kanako.json"
     },
     "toutetu": {
       "file": "replays/toutetu-easy-furthest-incomplete.rpy",
@@ -69,21 +67,12 @@
       "continues": 1,
       "syncChecks": 2052,
       "independentPlaybackVerified": true,
-      "verification": "verification/toutetu-furthest.json",
-      "model": "models/toutetu/furthest-initial-components.json"
+      "verification": "verification/toutetu-furthest.json"
     }
   },
   "allReplaysIndependentlyVerified": true,
   "previouslyPublished": {
     "flandre": "../easy-native-20261129/flandre-easy-windows-live.rpy",
     "murasa": "../easy-native-20261129/murasa-easy-windows-live.rpy"
-  },
-  "stoppedTraining": {
-    "phase1CommittedSamples": 81,
-    "phase1Generation": 6,
-    "phase2CommittedSamples": 97,
-    "phase2Generation": 7,
-    "uncommittedBatch": "stage8phase77-b0007",
-    "uncommittedBatchIncludedInWeights": false
   }
 }

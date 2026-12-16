@@ -1,19 +1,39 @@
 {
-  "manifest.json": {
-    "bytes": 2850,
-    "sha256": "9a53f2369ef45f92fd4ea9a72df481f5bacf740c448dad509dee9082665c16d4"
+  ".gitattributes": {
+    "bytes": 159,
+    "sha256": "d017b3435dc94996670fee608d5aba0e767fce585905c31950124b6b992df80a"
   },
   "README.md": {
-    "bytes": 3997,
-    "sha256": "6b7bed4bd05a24af5b11d298c8e0098232351c839a49452b74c73043c68bf379"
+    "bytes": 1753,
+    "sha256": "f8b116015081112a2e9249f81511163df0300f2e17a994b65db3b80723ec6e79"
   },
-  "models/training-source-manifest.json": {
-    "bytes": 43291,
-    "sha256": "f5a8dde06400eccbecea35807338c08d23029a8d59de28a707d34e5cfee81408"
+  "manifest.json": {
+    "bytes": 2354,
+    "sha256": "2a40a5d04686f4f4f5732ba85a91c86d68f6ac002d4afad39c987178e30a63ed"
   },
-  "models/training-source-snapshot.zip": {
-    "bytes": 1185004,
-    "sha256": "7796ace7823ae14f95922ee6a751fa30141641f27d907d8a238656377146db1f"
+  "models/kanako/checkpoints/tail-prefix.rpy": {
+    "bytes": 297864,
+    "sha256": "a399884a7e4c8ce19d1c65b803f919f4a50cee9e104fb818ff458e77684d81b1"
+  },
+  "models/toutetu/checkpoints/continuous-through-stage7.rpy": {
+    "bytes": 374136,
+    "sha256": "bb85227309b00aebacf881c8fc41f98b4eb57a5a53c0b93dff49ac002fcabba0"
+  },
+  "models/toutetu/checkpoints/phase1-prefix.rpy": {
+    "bytes": 64686,
+    "sha256": "d7570112b9436971a6d8cc7dcc5b88fc3d09ed51f061ec1a681e88546fb5ab84"
+  },
+  "models/toutetu/checkpoints/phase2-prefix.rpy": {
+    "bytes": 49393,
+    "sha256": "19b85dcc351fede8f92dc011073291ce08653349add1b40f1911a277db8a3d64"
+  },
+  "models/toutetu/checkpoints/stage8-practice-win.rpy": {
+    "bytes": 109289,
+    "sha256": "7dc609c3e74a1febf2837ae570185e491bba47eeb9365036df86ba33ee7212f5"
+  },
+  "models/yorigami_js/checkpoints/tail-prefix.rpy": {
+    "bytes": 305087,
+    "sha256": "1165f4428ffda7bd2d3e9253c464e8980f5b6c713e425fcf6acd05e3e46c22c1"
   },
   "replays/kanako-easy-windows-live.rpy": {
     "bytes": 304608,
@@ -50,89 +70,5 @@
   "verification/yorigami_js.json": {
     "bytes": 1096,
     "sha256": "228582a4343d392bb00f76f0fc1a7c67ea7b42e58ed0868f513b0ab92f3fe55d"
-  },
-  "models/kanako/latest-q.json": {
-    "bytes": 122845,
-    "sha256": "7201a262d37cc333cc54fe17182bf85fd0bccb7ca0b192ca394257eec141f9b7"
-  },
-  "models/kanako/recorded-initial-q.json": {
-    "bytes": 104033,
-    "sha256": "6502859afc88f6b734da280510311a0ef5f708cdb1b81d930cd762ca3cf4b29b"
-  },
-  "models/kanako/recorded-policy.nut": {
-    "bytes": 137253,
-    "sha256": "2b2fb723bf1e30f470a9185c0b6ef69dc015abe469a3b01afa79f4dd6736697d"
-  },
-  "models/toutetu/furthest-initial-components.json": {
-    "bytes": 428542,
-    "sha256": "6ac87eb9a77f3d58ce9db6670c9e542be98c75a8eb8d9d8b58b4a0567e32db1a"
-  },
-  "models/toutetu/furthest-recorded-policy.nut": {
-    "bytes": 177963,
-    "sha256": "47b9cea9a251dda131fbb092851a9c85759f2dfd765e9b1e5f7d6fc312162672"
-  },
-  "models/toutetu/latest-phase1-q.json": {
-    "bytes": 107117,
-    "sha256": "ce7f9b444f50939bbcfba6cc572eb38eb49801f959b0d95a9bfaceabfad1dfec"
-  },
-  "models/toutetu/latest-phase2-q.json": {
-    "bytes": 117893,
-    "sha256": "9b8cf028b106cf31f6b29ae992844f8cabfc55c957bfa73fba36052cfe57689c"
-  },
-  "models/toutetu/phase1-recorded-initial-q.json": {
-    "bytes": 46567,
-    "sha256": "6fe9243330094de41e256f810f4a1d66327294177c924c9bdde54afa3f9cf8c9"
-  },
-  "models/toutetu/phase1-recorded-policy.nut": {
-    "bytes": 103558,
-    "sha256": "1dd40fbe4af0061c17dd7c0235733bf486b88a0376afe75d5d2a0ddc3cd872d5"
-  },
-  "models/toutetu/phase2-recorded-initial-q.json": {
-    "bytes": 77865,
-    "sha256": "bd3a582ebbd0559dc1b8b2b08dc962d855930de2528f4ece505111808f775036"
-  },
-  "models/toutetu/phase2-recorded-policy.nut": {
-    "bytes": 128375,
-    "sha256": "e74b4230d44a15fe8e01d14305050c807560ceb7fa399c49d5e4dc256ff6c06f"
-  },
-  "models/yorigami_js/latest-q.json": {
-    "bytes": 61959,
-    "sha256": "b46521ca31580d68cc1876dcf6c2835c7503c698c379e9aa5a8999a13a379111"
-  },
-  "models/yorigami_js/recorded-initial-q.json": {
-    "bytes": 56870,
-    "sha256": "b62a3d34e5d480f1beffcdfa494be4674c8f71662f3d0168c51cc1773515de5e"
-  },
-  "models/yorigami_js/recorded-policy.nut": {
-    "bytes": 91424,
-    "sha256": "1f96bf4e0a46b3ce9c1ee600b822821951011c5956e2fd58c18583550708960b"
-  },
-  "models/yorigami_js/checkpoints/tail-prefix.rpy": {
-    "bytes": 305087,
-    "sha256": "1165f4428ffda7bd2d3e9253c464e8980f5b6c713e425fcf6acd05e3e46c22c1"
-  },
-  "models/toutetu/checkpoints/continuous-through-stage7.rpy": {
-    "bytes": 374136,
-    "sha256": "bb85227309b00aebacf881c8fc41f98b4eb57a5a53c0b93dff49ac002fcabba0"
-  },
-  "models/toutetu/checkpoints/phase1-prefix.rpy": {
-    "bytes": 64686,
-    "sha256": "d7570112b9436971a6d8cc7dcc5b88fc3d09ed51f061ec1a681e88546fb5ab84"
-  },
-  "models/toutetu/checkpoints/phase2-prefix.rpy": {
-    "bytes": 49393,
-    "sha256": "19b85dcc351fede8f92dc011073291ce08653349add1b40f1911a277db8a3d64"
-  },
-  "models/toutetu/checkpoints/stage8-practice-win.rpy": {
-    "bytes": 109289,
-    "sha256": "7dc609c3e74a1febf2837ae570185e491bba47eeb9365036df86ba33ee7212f5"
-  },
-  "models/kanako/checkpoints/tail-prefix.rpy": {
-    "bytes": 297864,
-    "sha256": "a399884a7e4c8ce19d1c65b803f919f4a50cee9e104fb818ff458e77684d81b1"
-  },
-  ".gitattributes": {
-    "bytes": 274,
-    "sha256": "b5f39ebfcca9bfe80e295b4f9419f0b05516ec21b7e5f76856bdd720c7497fe4"
   }
 }
