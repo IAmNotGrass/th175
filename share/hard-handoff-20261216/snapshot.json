@@ -1,0 +1,71 @@
+{
+  "paused": "2026-12-16T21:05:51+08:00",
+  "slots": 20,
+  "width": 8,
+  "python": "3.12.3",
+  "torch": "2.5.1+cu124",
+  "numpy": "2.1.3",
+  "hosts": {
+    "fast/sampler": "f617921f17f86101bf94d49aef9d0e192533122722dc08ae6016024ee22454d9",
+    "fast/wide": "a9816ee2e4117f320b126d3fd1a9830b5bb8ae2bad34928074d35813149f1e18",
+    "mounts": "53d969a569e13e4a0b2ed1c28a8c6dd391ea2e31feed69f1f55220cddc2c00c8"
+  },
+  "roles": {
+    "flandre": {
+      "experienceSha256": "f8defc327d118ecf073d161961679dd965790e355cdefe45ffd16d3f8e491b04",
+      "clips": 11125,
+      "rows": 499959,
+      "compressedBytes": 48221535,
+      "replay": "hard-records/flandre/first.rpy",
+      "updates": 98725
+    },
+    "kanako": {
+      "experienceSha256": "08ceb9fdbbe39e2f788cb2a1faf0f636be14c5de4bc4e53fd7196dc5472a4284",
+      "clips": 13375,
+      "rows": 499957,
+      "compressedBytes": 50808231,
+      "replay": "hard-records/kanako/record-a.rpy",
+      "updates": 13419
+    },
+    "marisa": {
+      "experienceSha256": "2dcaabfc82f538675f1c98fce3c32fb0fe5de1bdd6fd6099a3175f273979f9e3",
+      "clips": 12439,
+      "rows": 499952,
+      "compressedBytes": 50959986,
+      "replay": "hard-records/marisa/record-b.rpy",
+      "updates": 23072
+    },
+    "murasa": {
+      "experienceSha256": "64b2e91694056dbdbf6db376c0e0d408bef84b420978cbabf370fd36223eb044",
+      "clips": 12872,
+      "rows": 499993,
+      "compressedBytes": 50646659,
+      "replay": "hard-records/murasa/first.rpy",
+      "updates": 26261
+    },
+    "reimu": {
+      "experienceSha256": "7c32ad76f61f24e498cddee8adc8a1eaf2afa5ab5de8b5f5835830c5bbc437eb",
+      "clips": 11543,
+      "rows": 499987,
+      "compressedBytes": 49394383,
+      "replay": "hard-records/reimu/record-b.rpy",
+      "updates": 28663
+    },
+    "toutetu": {
+      "experienceSha256": "a74575153a8160cfc0e3e3edc7b4612194393e96c39859758d897d05cc8ab0b3",
+      "clips": 10802,
+      "rows": 499929,
+      "compressedBytes": 54271062,
+      "replay": "hard-records/toutetu/first.rpy",
+      "updates": 45489
+    },
+    "yorigami_js": {
+      "experienceSha256": "e5fb08457cd6c25478a7dfd41481c146515192a74acdf33e02f4c5b3493aea0b",
+      "clips": 11309,
+      "rows": 499976,
+      "compressedBytes": 49405825,
+      "replay": "hard-records/yorigami_js/record-a.rpy",
+      "updates": 26625
+    }
+  }
+}

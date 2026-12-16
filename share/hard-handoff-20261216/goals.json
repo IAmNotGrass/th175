@@ -1,0 +1,273 @@
+{
+  "flandre": {
+    "identity": "ae3-24701d83cf8ad4bce79244f2ef7e715e45af643ca94a04f3ed033af0c4680aa3",
+    "game": [
+      {
+        "name": "game.exe",
+        "size": 6269673,
+        "sha256": "d3073938279f991bd22185d8f341f460d411be5966a75b66871a9e49accd957a"
+      },
+      {
+        "name": "data.cga",
+        "size": 304856546,
+        "sha256": "15f05d7b06182458972fbe9f53303c6a4d149550da934cfabb3d379730033676"
+      },
+      {
+        "name": "data.cgb",
+        "size": 66790056,
+        "sha256": "b420c09c363948b457efb9cc3058a8c05e52c3b97cbfe9ad09692c62016cd17f"
+      }
+    ],
+    "info": {
+      "recorder": 5,
+      "pins": 255,
+      "frames": 16201,
+      "flags": 52,
+      "time": "2026-12-12 02:34:25"
+    },
+    "stages": [
+      "flandre_stage1_hard",
+      "flandre_stage2_hard",
+      "flandre_stage3_hard",
+      "flandre_stage4_hard",
+      "flandre_stage5_hard",
+      "flandre_stage6_hard"
+    ],
+    "ending": "ending/flandreC",
+    "difficulty": "hard",
+    "maxFalls": 0
+  },
+  "kanako": {
+    "identity": "ae3-25bb28011b2fdfd0fc6d3d438ad73262872a557b0591aa8fc576e5c30e8a7ad8",
+    "game": [
+      {
+        "name": "game.exe",
+        "size": 6269673,
+        "sha256": "d3073938279f991bd22185d8f341f460d411be5966a75b66871a9e49accd957a"
+      },
+      {
+        "name": "data.cga",
+        "size": 304856546,
+        "sha256": "15f05d7b06182458972fbe9f53303c6a4d149550da934cfabb3d379730033676"
+      },
+      {
+        "name": "data.cgb",
+        "size": 66790056,
+        "sha256": "b420c09c363948b457efb9cc3058a8c05e52c3b97cbfe9ad09692c62016cd17f"
+      }
+    ],
+    "info": {
+      "recorder": 5,
+      "pins": 255,
+      "frames": 8941,
+      "flags": 52,
+      "time": "2026-12-11 23:07:26"
+    },
+    "stages": [
+      "kanako_stage1",
+      "kanako_stage2",
+      "kanako_stage3",
+      "kanako_stage4",
+      "kanako_stage5",
+      "kanako_stage6",
+      "kanako_stage7"
+    ],
+    "ending": "ending/kanako",
+    "difficulty": "hard",
+    "maxFalls": 0
+  },
+  "marisa": {
+    "identity": "ae3-06f751f40d127cba36c0740da5cece5afa9ddf8fe3d71b811b22621e60116ac0",
+    "game": [
+      {
+        "name": "game.exe",
+        "size": 6269673,
+        "sha256": "d3073938279f991bd22185d8f341f460d411be5966a75b66871a9e49accd957a"
+      },
+      {
+        "name": "data.cga",
+        "size": 304856546,
+        "sha256": "15f05d7b06182458972fbe9f53303c6a4d149550da934cfabb3d379730033676"
+      },
+      {
+        "name": "data.cgb",
+        "size": 66790056,
+        "sha256": "b420c09c363948b457efb9cc3058a8c05e52c3b97cbfe9ad09692c62016cd17f"
+      }
+    ],
+    "info": {
+      "recorder": 5,
+      "pins": 255,
+      "frames": 8581,
+      "flags": 52,
+      "time": "2026-12-11 22:31:16"
+    },
+    "stages": [
+      "marisa_stage1",
+      "marisa_stage2",
+      "marisa_stage3",
+      "marisa_stage4",
+      "marisa_stage5",
+      "marisa_stage6"
+    ],
+    "ending": "ending/marisa",
+    "difficulty": "hard",
+    "maxFalls": 0
+  },
+  "murasa": {
+    "identity": "ae3-d0ea7cde2f3dff068a98b09acd366820321a1b07909afe7890f5f91c9894ff79",
+    "game": [
+      {
+        "name": "game.exe",
+        "size": 6269673,
+        "sha256": "d3073938279f991bd22185d8f341f460d411be5966a75b66871a9e49accd957a"
+      },
+      {
+        "name": "data.cga",
+        "size": 304856546,
+        "sha256": "15f05d7b06182458972fbe9f53303c6a4d149550da934cfabb3d379730033676"
+      },
+      {
+        "name": "data.cgb",
+        "size": 66790056,
+        "sha256": "b420c09c363948b457efb9cc3058a8c05e52c3b97cbfe9ad09692c62016cd17f"
+      }
+    ],
+    "info": {
+      "recorder": 5,
+      "pins": 255,
+      "frames": 9361,
+      "flags": 52,
+      "time": "2026-12-11 22:31:15"
+    },
+    "stages": [
+      "murasa_stage1",
+      "murasa_stage2",
+      "murasa_stage3",
+      "murasa_stage4",
+      "murasa_stage5",
+      "murasa_stage6",
+      "murasa_stage7"
+    ],
+    "ending": "ending/murasa",
+    "difficulty": "hard",
+    "maxFalls": 0
+  },
+  "reimu": {
+    "identity": "ae3-d097a4f3dcd71eb20357e53584046b63999cbbd1fdebb4454fa0d62a661ec8c1",
+    "game": [
+      {
+        "name": "game.exe",
+        "size": 6269673,
+        "sha256": "d3073938279f991bd22185d8f341f460d411be5966a75b66871a9e49accd957a"
+      },
+      {
+        "name": "data.cga",
+        "size": 304856546,
+        "sha256": "15f05d7b06182458972fbe9f53303c6a4d149550da934cfabb3d379730033676"
+      },
+      {
+        "name": "data.cgb",
+        "size": 66790056,
+        "sha256": "b420c09c363948b457efb9cc3058a8c05e52c3b97cbfe9ad09692c62016cd17f"
+      }
+    ],
+    "info": {
+      "recorder": 5,
+      "pins": 255,
+      "frames": 8821,
+      "flags": 52,
+      "time": "2026-12-11 22:31:15"
+    },
+    "stages": [
+      "reimu_stage1",
+      "reimu_stage2",
+      "reimu_stage3",
+      "reimu_stage4",
+      "reimu_stage5",
+      "reimu_stage6"
+    ],
+    "ending": "ending/reimu",
+    "difficulty": "hard",
+    "maxFalls": 0
+  },
+  "toutetu": {
+    "identity": "ae3-ef901c44ff71ceb399ccdd7f14d717200ada0b48efa5f2355f3664699daef26a",
+    "game": [
+      {
+        "name": "game.exe",
+        "size": 6269673,
+        "sha256": "d3073938279f991bd22185d8f341f460d411be5966a75b66871a9e49accd957a"
+      },
+      {
+        "name": "data.cga",
+        "size": 304856546,
+        "sha256": "15f05d7b06182458972fbe9f53303c6a4d149550da934cfabb3d379730033676"
+      },
+      {
+        "name": "data.cgb",
+        "size": 66790056,
+        "sha256": "b420c09c363948b457efb9cc3058a8c05e52c3b97cbfe9ad09692c62016cd17f"
+      }
+    ],
+    "info": {
+      "recorder": 5,
+      "pins": 255,
+      "frames": 9721,
+      "flags": 52,
+      "time": "2026-12-11 23:20:45"
+    },
+    "stages": [
+      "toutetu_stage1",
+      "toutetu_stage2",
+      "toutetu_stage3",
+      "toutetu_stage4",
+      "toutetu_stage5",
+      "toutetu_stage6",
+      "toutetu_stage7",
+      "toutetu_stage8"
+    ],
+    "ending": "ending/toutetu",
+    "difficulty": "hard",
+    "maxFalls": 0
+  },
+  "yorigami_js": {
+    "identity": "ae3-a5f6a4d3a8a014397007f26807cec9b246b126024aa57ba203d4541f9eaf1440",
+    "game": [
+      {
+        "name": "game.exe",
+        "size": 6269673,
+        "sha256": "d3073938279f991bd22185d8f341f460d411be5966a75b66871a9e49accd957a"
+      },
+      {
+        "name": "data.cga",
+        "size": 304856546,
+        "sha256": "15f05d7b06182458972fbe9f53303c6a4d149550da934cfabb3d379730033676"
+      },
+      {
+        "name": "data.cgb",
+        "size": 66790056,
+        "sha256": "b420c09c363948b457efb9cc3058a8c05e52c3b97cbfe9ad09692c62016cd17f"
+      }
+    ],
+    "info": {
+      "recorder": 5,
+      "pins": 255,
+      "frames": 15301,
+      "flags": 52,
+      "time": "2026-12-12 00:54:06"
+    },
+    "stages": [
+      "yorigami_js_stage1",
+      "yorigami_js_stage2",
+      "yorigami_js_stage3",
+      "yorigami_js_stage4",
+      "yorigami_js_stage5",
+      "yorigami_js_stage6",
+      "yorigami_js_stage7"
+    ],
+    "ending": "ending/yorigami_js",
+    "difficulty": "hard",
+    "maxFalls": 0
+  }
+}

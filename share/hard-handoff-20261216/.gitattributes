@@ -1,0 +1,4 @@
+* -text
+*.rpy binary
+*.pt binary
+*.nut -whitespace
