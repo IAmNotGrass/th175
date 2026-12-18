@@ -96,3 +96,34 @@ test('radial dead zone, direct sensitivity and stick restoration',()=>{
   input.cancelTouch();
   assert.deepEqual(events.slice(4),['+ArrowLeft','-ArrowLeft','+ArrowRight','-ArrowRight']);
 });
+
+test('sensitivity outside 100–300 is rejected and never moves the stick',()=>{
+  const {input,events}=harness();
+  for (const touchSensitivity of [50,301,NaN,'200']) assert.throws(()=>input.controls({touchSensitivity}),/Invalid touch sensitivity/);
+  for (const touchSensitivity of [100,300]) input.controls({joystickX:7000,joystickY:0,touchSensitivity});
+  assert.deepEqual(events,['+ArrowRight']);
+});
+
+// TOUCH-09. The game reads the held keys every frame; while it blocks movement (a hit, a fall
+// back to the stage, a scene change) the launcher keeps sending the same snapshot and the same
+// contact keeps moving. A th175 drag is relative to where the finger went down, not to the
+// character, so there is no target to rebuild when movement is allowed again.
+test('held contact keeps its keys through blocked frames until release',()=>{
+  const {input,events,drain}=harness();
+  input.controls({joystickX:20000,joystickY:0,actionButtons:2});
+  for(let frame=0;frame<120;frame++)input.controls({joystickX:20000,joystickY:0,actionButtons:2});
+  drain();
+  assert.deepEqual(events,['+KeyX','+ArrowRight']);
+  input.direct({type:'down',id:3,x:.5,y:.5});
+  input.direct({type:'move',id:3,x:.4,y:.5});
+  for(let frame=0;frame<120;frame++){
+    input.controls({joystickX:20000,joystickY:0,actionButtons:2});
+    input.direct({type:'move',id:3,x:.4-frame/1e4,y:.5});
+  }
+  drain();
+  assert.deepEqual(events.slice(2),['-ArrowRight','+ArrowLeft']);
+  input.direct({type:'move',id:3,x:.6,y:.5});
+  input.direct({type:'up',id:3});
+  input.controls({actionButtons:0});
+  assert.deepEqual(events.slice(4),['-ArrowLeft','+ArrowRight','-KeyX','-ArrowRight']);
+});

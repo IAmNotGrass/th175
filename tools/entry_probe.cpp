@@ -35,6 +35,13 @@
 #endif
 #ifdef TH175_SDL
 #include "probe_sdl.hpp"
+#include "frame_clock.hpp"
+#if defined(__EMSCRIPTEN__) && __has_include(<eagler/audio/WebSfx.hpp>)
+// eagler-touhou's shared sound effect output (AUDIO-07), on the include path in its tree
+// (tools/build_web_probe.py). A build without it keeps every effect in the worklet's mix.
+#include <eagler/audio/WebSfx.hpp>
+#define TH175_WEB_SFX 1
+#endif
 #include "probe_text.hpp"
 #include "probe_ripple.hpp"
 #include "probe_canvas.hpp"
@@ -50,6 +57,7 @@
 #include "probe_liquid.hpp"
 #include "probe_animation.hpp"
 #include "probe_plang.hpp"
+#include "probe_regex.hpp"
 
 SQInteger probe_copy_table(HSQUIRRELVM v);
 
@@ -954,6 +962,12 @@ static char keyframe_type_tag;
 static SQInteger regex_native(HSQUIRRELVM v,bool search){
     if(sq_gettop(v)!=3)return sq_throwerror(v,"invalid arguments. (USAGE: _regex_match(_st_text, _st_regex);)");
     const SQChar *text="",*pattern="";sq_getstring(v,2,&text);sq_getstring(v,3,&pattern);
+    // The game's patterns (literals, '.', classes, '*') are answered by probe_regex::Simple;
+    // the same yes/no as std::regex, without its compile and backtracking (tools/test_regex.cpp).
+    static std::map<std::string,probe_regex::Simple> simple;
+    auto quick=simple.find(pattern);
+    if(quick==simple.end()){probe_regex::Simple parsed;if(!parsed.parse(pattern))parsed.atoms.clear();quick=simple.emplace(pattern,std::move(parsed)).first;}
+    if(!quick->second.atoms.empty()){sq_pushbool(v,quick->second.run(text,search)?SQTrue:SQFalse);return 1;}
     static std::map<std::string,std::regex> compiled;
     try{
         auto found=compiled.find(pattern);if(found==compiled.end())found=compiled.emplace(pattern,std::regex(pattern)).first;
@@ -1839,6 +1853,29 @@ static void write_engine_globals(HSQUIRRELVM v){
     for(int i=0;i<4;i++){sq_pushstring(v,keys[i],-1);sq_pushinteger(v,values[i]);sq_rawset(v,-3);}
     sq_settop(v,top);
 }
+// A live gamepad for XInput slot 0-3 (tools/probe_sdl.hpp): SDL's normalized gamepad, its
+// buttons and axes laid out as an XINPUT_STATE.
+bool ProbeSDL::gamepad(int slot,unsigned char state[16]){
+    if(!gamepads_started){gamepads_started=true;gamepads_ok=SDL_InitSubSystem(SDL_INIT_GAMEPAD);}
+    if(!gamepads_ok || slot<0 || slot>3)return false;
+    int count=0;SDL_JoystickID *ids=SDL_GetGamepads(&count);
+    SDL_JoystickID id=ids && slot<count?ids[slot]:0;SDL_free(ids);
+    if(!id)return false;
+    SDL_Gamepad *pad=SDL_GetGamepadFromID(id);if(!pad)pad=SDL_OpenGamepad(id);if(!pad)return false;
+    static const std::pair<SDL_GamepadButton,int> bits[]={{SDL_GAMEPAD_BUTTON_DPAD_UP,0},{SDL_GAMEPAD_BUTTON_DPAD_DOWN,1},{SDL_GAMEPAD_BUTTON_DPAD_LEFT,2},
+        {SDL_GAMEPAD_BUTTON_DPAD_RIGHT,3},{SDL_GAMEPAD_BUTTON_START,4},{SDL_GAMEPAD_BUTTON_BACK,5},{SDL_GAMEPAD_BUTTON_LEFT_STICK,6},{SDL_GAMEPAD_BUTTON_RIGHT_STICK,7},
+        {SDL_GAMEPAD_BUTTON_LEFT_SHOULDER,8},{SDL_GAMEPAD_BUTTON_RIGHT_SHOULDER,9},{SDL_GAMEPAD_BUTTON_SOUTH,12},{SDL_GAMEPAD_BUTTON_EAST,13},
+        {SDL_GAMEPAD_BUTTON_WEST,14},{SDL_GAMEPAD_BUTTON_NORTH,15}};
+    unsigned buttons=0;for(auto [b,bit]:bits)if(SDL_GetGamepadButton(pad,b))buttons|=1u<<bit;
+    auto trigger=[&](SDL_GamepadAxis a){int v=SDL_GetGamepadAxis(pad,a);return (unsigned char)(v<=0?0:v*255/32767);};
+    auto thumb=[&](SDL_GamepadAxis a,bool flip){int v=SDL_GetGamepadAxis(pad,a);if(flip)v=-1-v;return (int16_t)v;};   // XInput's Y points up
+    int16_t thumbs[4]={thumb(SDL_GAMEPAD_AXIS_LEFTX,false),thumb(SDL_GAMEPAD_AXIS_LEFTY,true),thumb(SDL_GAMEPAD_AXIS_RIGHTX,false),thumb(SDL_GAMEPAD_AXIS_RIGHTY,true)};
+    uint32_t packet=++gamepad_packets;memcpy(state,&packet,4);
+    state[4]=(unsigned char)buttons;state[5]=(unsigned char)(buttons>>8);
+    state[6]=trigger(SDL_GAMEPAD_AXIS_LEFT_TRIGGER);state[7]=trigger(SDL_GAMEPAD_AXIS_RIGHT_TRIGGER);
+    memcpy(state+8,thumbs,8);
+    return true;
+}
 // input.avs XInput device update (012f3cf0): when enabled, XInputGetState into a
 // zeroed state (a slot that is not connected leaves it zero) and keep buttons,
 // triggers and thumbs; the first update after enabling also keeps the triggers
@@ -2497,7 +2534,7 @@ struct BrowserSession {
     unsigned overloaded=0;
     double recent_tick_ms=0;
     bool ended=false;   // stepped by the replay player (th175_replay_step) and at its last frame
-    std::unique_ptr<Host> host;HSQUIRRELVM vm;unsigned frames=0,limit;bool startup,script_only;double last=0,remaining=0,interval=0;
+    std::unique_ptr<Host> host;HSQUIRRELVM vm;unsigned frames=0,limit;bool startup,script_only;double interval=0;FrameClock clock;
     FILE *frame_hashes;   // --frame-hashes, numbered as the desktop loop numbers them
     std::vector<std::array<unsigned,3>> capture_ranges;std::string capture_dir;   // --capture-frames, --capture-dir
     BrowserSession(std::unique_ptr<Host> owner,HSQUIRRELVM v,unsigned count,bool from_startup,bool trace_scripts,FILE *hashes)
@@ -2508,7 +2545,52 @@ struct BrowserSession {
 static bool browser_paused=false;
 static probe_audio::Mixer *browser_audio=nullptr;
 static bool browser_bgm_muted=false;
-extern "C" EMSCRIPTEN_KEEPALIVE void th175_pause(int on){browser_paused=on!=0;probe_web_audio::hold(browser_paused);}
+// Sound effects through eagler-touhou's shared WebSfx output (AUDIO-07): a one-shot effect starts
+// on Web Audio the moment the game plays it, instead of waiting in the worklet's per-tick queue
+// (tools/probe_web_audio.hpp). The mixer still steps the voice, as scripts read it, and only leaves
+// it out of its sum (Voice::external). Effects that loop or repeat stay in the mix (WebSfx loops a
+// whole buffer only), and so does everything while the page has no Web Audio yet.
+namespace web_effects {
+#ifdef TH175_WEB_SFX
+namespace web_sfx=eagler::audio::web_sfx;
+// WebSfx names a voice by an address; the mixer's serial is what lasts for a voice.
+inline const void *key(uint32_t serial){return reinterpret_cast<const void*>(static_cast<uintptr_t>(serial));}
+static std::vector<uint32_t> live,ending;   // handed over and still in the mixer; ended there, maybe still sounding
+static bool has(const probe_audio::Mixer &m,uint32_t serial){for(auto &v:m.voices())if(v.serial==serial)return true;return false;}
+// Before the tick's mix: what the game stopped stops here too, and the effects it played start.
+static void route(probe_audio::Mixer &mixer,float gain){
+    for(size_t i=0;i<live.size();)if(has(mixer,live[i]))++i;else{web_sfx::erase(key(live[i]));live[i]=live.back();live.pop_back();}
+    for(size_t i=0;i<ending.size();)if(web_sfx::playing(key(ending[i])))++i;else{web_sfx::erase(key(ending[i]));ending[i]=ending.back();ending.pop_back();}
+    for(auto &v:mixer.voices()){
+        const auto &s=*v.sound;
+        if(v.external || s.type==4 || v.position!=0 || v.repeats!=1 || !s.complete || s.pcm.empty())continue;
+        // Played once, a voice ends at the loop end if the sound has one (Mixer::mix).
+        const size_t frames=std::min(s.pcm.size()/2,s.loop_end);
+        if(!frames)continue;
+        if(!web_sfx::upload(key(v.serial),s.pcm.data(),(unsigned)frames,2,48000))return;   // no Web Audio yet
+        web_sfx::volume(key(v.serial),s.volume*gain);
+        if(!web_sfx::play(key(v.serial))){web_sfx::erase(key(v.serial));continue;}
+        v.external=true;live.push_back(v.serial);
+    }
+}
+// After it: the effects the mixer finished play out on their own and are released afterwards.
+static void after(const probe_audio::Mixer &mixer){
+    for(size_t i=0;i<live.size();)if(has(mixer,live[i]))++i;else{ending.push_back(live[i]);live[i]=live.back();live.pop_back();}
+}
+static void hold(bool on){web_sfx::suspend(on);}
+// A replay that ran ahead without sound: what was playing is dropped, as in the worklet.
+static void clear(){web_sfx::clear();live.clear();ending.clear();}
+#else
+static void route(probe_audio::Mixer &,float){}
+static void after(const probe_audio::Mixer &){}
+static void hold(bool){}
+static void clear(){}
+#endif
+}
+static void sound_hold(bool on){probe_web_audio::hold(on);web_effects::hold(on);}
+extern "C" EMSCRIPTEN_KEEPALIVE void th175_sfx_hold(int on){web_effects::hold(on!=0);}
+extern "C" EMSCRIPTEN_KEEPALIVE void th175_sfx_clear(){web_effects::clear();}
+extern "C" EMSCRIPTEN_KEEPALIVE void th175_pause(int on){browser_paused=on!=0;sound_hold(browser_paused);}
 extern "C" EMSCRIPTEN_KEEPALIVE void th175_mute_bgm(int on){browser_bgm_muted=on!=0;if(browser_audio)browser_audio->bgm_muted=browser_bgm_muted;}
 // The running session, for the launcher's replay player (below).
 static BrowserSession *browser_current=nullptr;
@@ -2546,6 +2628,8 @@ struct BrowserPerf {
 };
 static BrowserPerf browser_perf;
 EM_JS(void,browser_perf_publish,(const char *json),{Module['th175Perf']=JSON.parse(UTF8ToString(json));});
+// The refresh lock on or off (tools/frame_clock.hpp), to compare it with counting time.
+extern "C" EMSCRIPTEN_KEEPALIVE void th175_frame_lock(int on){if(browser_current)browser_current->clock.set_lock(on!=0);}
 extern "C" EMSCRIPTEN_KEEPALIVE void th175_perf(int reset){
     auto &p=browser_perf;std::string out;char buffer[256];
     auto add=[&](const char *format,auto... values){snprintf(buffer,sizeof buffer,format,values...);out+=buffer;};
@@ -2560,7 +2644,10 @@ extern "C" EMSCRIPTEN_KEEPALIVE void th175_perf(int reset){
     const auto &mips=ProbeGL::mip_stats;
     add("\"mips\":{\"count\":%u,\"ms\":%.1f,\"maxMs\":%.1f,\"maxSize\":[%d,%d],",mips.count,mips.ms,mips.max_ms,mips.max_w,mips.max_h);
     add("\"reused\":%u,\"ahead\":%u,\"aheadMs\":%.1f},",mips.reused,mips.ahead,mips.ahead_ms);
-    add("\"idle\":{\"calls\":%u,\"ms\":%.1f,\"maxMs\":%.1f},\"worst\":[",p.idle_calls,p.idle_ms,p.idle_max);
+    add("\"idle\":{\"calls\":%u,\"ms\":%.1f,\"maxMs\":%.1f},",p.idle_calls,p.idle_ms,p.idle_max);
+    // The frame clock's refresh lock (tools/frame_clock.hpp): refreshes per tick, 0 when counting time.
+    if(browser_current)add("\"refreshLock\":%d,\"refreshMs\":%.3f,",browser_current->clock.per_step,browser_current->clock.period);
+    out+="\"worst\":[";
     for(size_t i=0;i<p.worst.size();++i){auto &s=p.worst[i];
         add("%s{\"frame\":%u,\"script\":%.1f,\"draw\":%.1f,\"audio\":%.1f,\"present\":%.1f,\"scene\":\"",i?",":"",s.frame,s.part[0],s.part[1],s.part[2],s.part[3]);
         for(char c:s.scene)if(c!='"' && c!='\\' && (unsigned char)c>=32)out+=c;
@@ -2575,11 +2662,9 @@ static void browser_frame(void *argument){
     // first event pump: frames would reach the page at any point of the display's refresh.
     // Keep the loop on requestAnimationFrame.
     {int mode=0,value=0;emscripten_get_main_loop_timing(&mode,&value);if(mode!=EM_TIMING_RAF || value!=1)emscripten_set_main_loop_timing(EM_TIMING_RAF,1);}
-    constexpr int max_ticks=4;
-    // A tick is due within `slack` of its time and the difference carries over: on a 120 Hz
-    // display two callbacks make 16.67 ms give or take timer jitter, and an exact test flips
-    // between one and two callbacks per tick, presenting frames 8 and 25 ms apart.
-    constexpr double slack=4.0;
+    // The 60 Hz game clock and its slack (tools/frame_clock.hpp).
+    constexpr int max_ticks=FrameClock::max_ticks;
+    constexpr double slack=FrameClock::slack;
     // Ticks are counted on the display frame's own time: the requestAnimationFrame timestamp,
     // which document.timeline reports during the frame. Callbacks start 0.5–7 ms after it and
     // that delay changes from frame to frame (in the pane at 120 Hz by 4.3 ms or more in 6% of
@@ -2588,13 +2673,12 @@ static void browser_frame(void *argument){
     const double step=1000.0/60.0,start=emscripten_get_now();
     const double frame_time=EM_ASM_DOUBLE({const t=document.timeline&&document.timeline.currentTime;return typeof t==='number'?t:-1;});
     const double now=frame_time>=0 && frame_time<=start && start-frame_time<50?frame_time:start;
-    if(!session.last)session.last=now-step;
-    const double owed=session.remaining+std::max(0.0,now-session.last);
-    if(now-session.last>0 && now-session.last<100)session.interval=session.interval?session.interval*0.9+(now-session.last)*0.1:now-session.last;
-    session.last=now;
+    auto &clock=session.clock;
+    const double gap=clock.last?now-clock.last:step;
+    if(gap>0 && gap<100)session.interval=session.interval?session.interval*0.9+gap*0.1:gap;
+    const double owed=clock.advance(now);
     if(browser_audio!=&h.audio){browser_audio=&h.audio;h.audio.bgm_muted=browser_bgm_muted;}
-    if(browser_paused || EM_ASM_INT({return document.hidden?1:0;})){session.remaining=0;return;}
-    session.remaining=std::min(max_ticks*step,owed);
+    if(browser_paused || EM_ASM_INT({return document.hidden?1:0;})){clock.reset();return;}
     auto &perf=browser_perf;++perf.calls;
     if(perf.last_call)perf.call_gap_max=std::max(perf.call_gap_max,now-perf.last_call);
     perf.last_call=now;
@@ -2614,10 +2698,10 @@ static void browser_frame(void *argument){
       // Keep game time at 60 Hz across display refresh rates and RAF jitter.
       // Bound catch-up after browser suspension instead of replaying lost minutes.
       bool drew=false,stopped=false;
-      for(int ticks=0;ticks<batch_limit && session.remaining+slack>=step;++ticks){
+      for(int ticks=0;ticks<batch_limit && clock.due();++ticks){
         double part[BrowserPerf::parts]={},mark=emscripten_get_now();
         auto lap=[&](int index){const double t=emscripten_get_now();part[index]+=t-mark;mark=t;};
-        session.remaining-=step;
+        clock.take();
         if(session.script_only) {
             // Drain the same canvas queues and release the same resource leases
             // while omitting WebGL drawing in this script-only measurement.
@@ -2633,10 +2717,12 @@ static void browser_frame(void *argument){
                 char leaf[32];snprintf(leaf,sizeof leaf,"/frame-%06u.png",rendered);h.sdl->capture(session.capture_dir+leaf);break;}
         }
         lap(1);
+        web_effects::route(h.audio,h.sdl->volume());
         if(h.sdl->worklet())probe_web_audio::tick(h.audio);else h.sdl->queue_audio(h.audio.mix(800));
+        web_effects::after(h.audio);
         lap(2);
         // Submit after the final draw, before the next script can resize the window.
-        if(drew && (session.remaining+slack<step || ticks+1==batch_limit)){h.sdl->present();drew=false;lap(3);perf.present(mark,now);}
+        if(drew && (!clock.due() || ticks+1==batch_limit)){h.sdl->present();drew=false;lap(3);perf.present(mark,now);}
         ++session.frames;
         const auto &trace = th175_trace::state();
         if(session.frames<session.limit) {
@@ -2663,11 +2749,11 @@ static void browser_frame(void *argument){
       // prepares its own strip, so no sprite has to wait for an idle frame.
       if(!stopped && ran==1 && !session.script_only && !h.sdl->pending_strips.empty() &&
          emscripten_get_now()-start<step*0.4)h.sdl->warm_strip();
-      else if(!stopped && ran==1 && session.remaining<step && emscripten_get_now()-start<step*0.56)
+      else if(!stopped && ran==1 && clock.remaining<step && emscripten_get_now()-start<step*0.56)
           h.audio.read_ahead();
       // Then, until a quarter of the display interval is left: textures for pixels the page
       // decoded ahead, and the mip chains shaders will read later (notes/31).
-      if(!stopped && ran<=1 && session.remaining+slack<step && !session.script_only){
+      if(!stopped && ran<=1 && !clock.due() && !session.script_only){
           const double started=emscripten_get_now(),deadline=start+std::clamp(session.interval,4.0,step)*0.75;
           if(started<deadline){
               bool worked=h.sdl->preload(deadline);
@@ -2679,7 +2765,7 @@ static void browser_frame(void *argument){
       if(stopped){
           emscripten_cancel_main_loop();
           th175_trace::finish();
-          probe_web_audio::hold(true);
+          sound_hold(true);
           EM_ASM({Module['th175Status'].phase='stopped';});
           if(browser_current==&session)browser_current=nullptr;
           close_vm(v);delete &session;
@@ -2715,8 +2801,12 @@ extern "C" EMSCRIPTEN_KEEPALIVE int th175_replay_step(int render,int audio){
         if(render)h.composition.flush(*h.sdl);
         else h.composition.flush([](auto &, const auto &){});
         if(!audio){h.audio.mix(800,h.sdl->worklet());h.audio.stopped.clear();}
-        else if(h.sdl->worklet())probe_web_audio::tick(h.audio);
-        else h.sdl->queue_audio(h.audio.mix(800));
+        else{
+            web_effects::route(h.audio,h.sdl->volume());
+            if(h.sdl->worklet())probe_web_audio::tick(h.audio);
+            else h.sdl->queue_audio(h.audio.mix(800));
+        }
+        web_effects::after(h.audio);
         if(render)h.sdl->present();
         ++session.frames;
         const auto &trace = th175_trace::state();
@@ -2748,7 +2838,7 @@ extern "C" EMSCRIPTEN_KEEPALIVE void th175_replay_close(){
     browser_current=nullptr;
     emscripten_cancel_main_loop();
     th175_trace::finish();
-    probe_web_audio::hold(true);
+    sound_hold(true);
     auto v=current->vm;
     close_vm(v);delete current;
 }

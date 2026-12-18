@@ -200,6 +200,14 @@ for(const target of [window,document]){
   target.addEventListener=function(type,listener,options){listenerOwner?.push([this,type,listener,options]);return add.call(this,type,listener,options);};
 }
 function asOwner(list,run){const outer=listenerOwner;listenerOwner=list;try{return run();}finally{listenerOwner=outer;}}
+// AUDIO-07: the one-shot effects the game plays through eagler-touhou's WebSfx (tools/entry_probe.cpp
+// web_effects) go out on Module.SDL3.audioContext, as in the other ports: the worklet's context
+// (createCore), perhaps the launcher's shared one. They hold and are dropped with the worklet's output.
+let audioLevels={music:1,effects:1};
+function connectAudio(module){
+  const output=module.th175Audio;if(!output)return;
+  output.attach(module);output.levels(audioLevels.music,audioLevels.effects);
+}
 function closeReplayCore(){
   const previous=replayCore;if(!previous)return;
   replayCore=null;delete window.th175ReplayModule;
@@ -223,7 +231,7 @@ async function startReplayCore(bytes){
   for(const hash of assetHashes)next.FS.writeFile('/assets/'+hash,core.th175Assets.get(parseInt(hash,16)),{canOwn:true});
   next.FS.writeFile('/mount.tsv',mountTable);
   await prepareShaderRuntime(next);
-  next.th175Audio=await prepareAudio(audioContext);next.th175Audio?.hold(true);
+  next.th175Audio=await prepareAudio(audioContext);next.th175Audio?.hold(true);connectAudio(next);
   next._th175_mute_bgm(music==='none'?1:0);
   next.FS.mkdirTree('/replay-data');next.FS.writeFile('/replay.rpy',bytes);
   asOwner(listeners,()=>next.callMain(['/mount.tsv','lib/script/boot.nut','--sdl','--invoke-main','--show-window','--play','/replay.rpy','--shader-map','/shaders.tsv','--user-data','/replay-data']));
@@ -405,7 +413,15 @@ const initialized=(async()=>{
   if(!validEpoch||parent===window)throw Error('Launch TH175 through eagler-touhou');
   audioContext=parent.__touhouAudioContext??new AudioContext({sampleRate:48000});
   core=await createCore(canvas);
-  window.th175Module=core;core.th175Audio=await prepareAudio(audioContext);
+  window.th175Module=core;core.th175Audio=await prepareAudio(audioContext);connectAudio(core);
+  // The launcher's music and effects levels (eagler-touhou launcher/app/services/runtime-audio-mix.ts
+  // reads Module): the worklet applies them to the music and the effects it mixes; WebSfx effects
+  // go through the launcher's own effects gain.
+  core.eaglerSetAudioLevels=(music,effects)=>{
+    audioLevels={music,effects};
+    for(const module of [core,replayCore])module?.th175Audio?.levels(music,effects);
+  };
+  window.Module=core;
   core.FS.mkdirTree(saveRoot);core.FS.mount(core.IDBFS,{},saveRoot);await sync(true);
   emit('ready',{saveRoot});
 })().catch(e=>{fatal(e);return false;});

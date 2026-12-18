@@ -8,7 +8,7 @@ import {pathToFileURL} from 'node:url';
 import {adaptShader,decodeShader} from '../web/shader-runtime.mjs';
 import {pathHash} from '../web/packages.mjs';
 const project=resolve(new URL('..',import.meta.url).pathname),output=resolve(process.argv[2]||project+'/work/web-shader-tests');await mkdir(output,{recursive:true});
-const {default:create}=await import(pathToFileURL(resolve(process.argv[3]||project+'/work/web-standalone')+'/shader-compiler.mjs'));
+const {default:create}=await import(pathToFileURL(resolve(process.argv[3]||project+'/work/web-standalone')+'/shader-compiler-node.mjs'));   // the Node build of the Runtime's compiler (tools/web-shader)
 const compiler=await create();
 for(const source of ['broken shader','float4 main(float2 uv:TEXCOORD7):SV_Target{return float4(uv,0,1);}','cbuffer A{float4 a;};cbuffer B{float4 b;};float4 main():SV_Target{return a+b;}'])assert.equal(compiler.convert(source).ok,false);
 const mixed='cbuffer C{int i;uint u;bool b;float f;float2 v;float2 pad;float a[2];row_major float4x4 m;};float4 main():SV_Target{return float4((i==1065353216 && u==1073741824 && b)?v.x:0,a[1],m[2][1],f);}';

@@ -30,7 +30,8 @@ class Output extends AudioWorkletProcessor {
     this.effects=[];this.effectFrames=0;this.effectOffset=0;this.effectsOn=false;this.fade=0;
     // serial -> {pos, repeats, volume, loopBegin, loopEnd, total, last, chunks: Map(index -> interleaved stereo)}
     this.voices=new Map();
-    this.gain=1;this.muted=false;this.held=false;this.quiet=0;this.quanta=0;
+    // gain: the game's master volume; music and effectsLevel: the launcher's own levels.
+    this.gain=1;this.music=1;this.effectsLevel=1;this.muted=false;this.held=false;this.quiet=0;this.quanta=0;
     this.stats={starved:0,dry:0,trimmed:0,dropped:0,low:Infinity};
     this.port.onmessage=({data})=>this.message(data);
   }
@@ -52,6 +53,7 @@ class Output extends AudioWorkletProcessor {
     case 'last':{const v=this.voices.get(m.serial);if(v)v.last=true;break;}
     case 'chunk':{const v=this.voices.get(m.serial);if(v && keep(v,m.index))v.chunks.set(m.index,m.pcm);break;}
     case 'gain':this.gain=m.gain;break;
+    case 'levels':this.music=m.music;this.effectsLevel=m.effects;break;
     case 'muted':this.muted=m.muted;break;
     case 'hold':this.held=m.on;if(m.on)this.dropEffects();break;
     case 'reset':this.voices.clear();this.dropEffects();break;
@@ -88,7 +90,7 @@ class Output extends AudioWorkletProcessor {
         const count=chunk?Math.min(n-i,chunk.length/2-at,end-v.pos):0;
         if(count<=0){if(v.last)this.voices.delete(serial);else ++this.stats.starved;break;}
         if(!this.muted){
-          const g=v.volume;
+          const g=v.volume*this.music;
           for(let j=0;j<count;++j){left[i+j]+=chunk[2*(at+j)]*g;right[i+j]+=chunk[2*(at+j)+1]*g;}
         }
         v.pos+=count;i+=count;
@@ -104,7 +106,7 @@ class Output extends AudioWorkletProcessor {
       if(!block){this.effectsOn=false;++this.stats.dry;break;}
       const at=this.effectOffset,count=Math.min(n-i,block.frames-at),pcm=block.pcm;
       if(pcm)for(let j=0;j<count;++j){
-        const g=this.fade>0?1-this.fade--/FADE:1;
+        const g=(this.fade>0?1-this.fade--/FADE:1)*this.effectsLevel;
         left[i+j]+=pcm[2*(at+j)]*g;right[i+j]+=pcm[2*(at+j)+1]*g;
       }else this.fade=Math.max(0,this.fade-count);
       i+=count;this.effectOffset+=count;this.effectFrames-=count;

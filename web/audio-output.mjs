@@ -20,6 +20,9 @@ class AudioOutput {
   constructor(node){
     this.node=node;this.port=node.port;this.tracks=new Map();this.muted=false;this.ticks=0;this.batch=null;this.transfers=[];
     this.lowQueued=Infinity;this.stats={chunks:0};
+    // The game's module, for the one-shot effects it plays through WebSfx (tools/entry_probe.cpp
+    // web_effects): they hold, resume and are dropped with this output.
+    this.module=null;
     this.port.onmessage=({data})=>{
       if(data.op!=='at')return;
       for(const [serial,pos,repeats] of data.voices){const t=this.tracks.get(serial);if(t){t.at=pos;t.repeats=repeats;}}
@@ -85,12 +88,16 @@ class AudioOutput {
     if(ops?.length)this.port.postMessage({op:'batch',ops},transfers);
   }
   gain(value){this.send({op:'gain',gain:value});}
-  hold(on){this.port.postMessage({op:'hold',on:!!on});}
+  // The launcher's music and effects levels (0-1); WebSfx effects get theirs from the launcher.
+  levels(music,effects){this.send({op:'levels',music,effects});}
+  attach(module){this.module=module;}
+  hold(on){this.port.postMessage({op:'hold',on:!!on});this.module?._th175_sfx_hold?.(on?1:0);}
   // After ticks the game ran without output (a replay seeking or at another speed): the audio
   // thread drops what it plays, and the next tick starts each voice where the game has it.
-  resync(){this.tracks.clear();this.port.postMessage({op:'reset'});this.resyncing=true;}
+  resync(){this.tracks.clear();this.port.postMessage({op:'reset'});this.module?._th175_sfx_clear?.();this.resyncing=true;}
   close(){
     this.port.postMessage({op:'reset'});
+    try{this.module?._th175_sfx_clear?.();}catch{}
     try{this.node.disconnect();}catch{}
     this.port.onmessage=null;
   }

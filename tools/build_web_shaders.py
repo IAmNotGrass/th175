@@ -55,9 +55,10 @@ def build(project,sdk,output):
     env=os.environ.copy();env.update(EMSDK=str(sdk),EM_CONFIG=str(sdk/'.emscripten'))
     target=project/'work/web-shader-build'
     subprocess.run([sys.executable,str(sdk/'upstream/emscripten/emcmake.py'),'cmake','-S',str(project/'tools/web-shader'),'-B',str(target),'-G','Ninja','-DCMAKE_BUILD_TYPE=Release','-DCMAKE_CXX_FLAGS=-O2 -fwasm-exceptions','-DCMAKE_C_FLAGS=-O2 -fwasm-exceptions',f'-DGLSLANG_SOURCE={directories[0]}',f'-DCROSS_SOURCE={directories[3]}',f'-DTOOLS_SOURCE={directories[1]}',f'-DHEADERS_SOURCE={directories[2]}'],env=env,check=True)
-    subprocess.run(['cmake','--build',str(target),'--target','shader-compiler','--parallel','4'],env=env,check=True)
+    subprocess.run(['cmake','--build',str(target),'--target','shader-compiler','shader-compiler-node','--parallel','4'],env=env,check=True)
     output.mkdir(parents=True,exist_ok=True)
-    for suffix in ('mjs','wasm'):shutil.copyfile(target/('shader-compiler.'+suffix),output/('shader-compiler.'+suffix))
+    for name in ('shader-compiler','shader-compiler-node'):
+        for suffix in ('mjs','wasm'):shutil.copyfile(target/(name+'.'+suffix),output/(name+'.'+suffix))
     licenses=output/'licenses';licenses.mkdir(exist_ok=True)
     for name,directory in zip(('glslang','spirv-tools','spirv-headers','spirv-cross'),directories):shutil.copyfile(directory/'LICENSE.txt' if (directory/'LICENSE.txt').exists() else directory/'LICENSE',licenses/(name+'.txt'))
     metadata=dict(schema='th175/web-shader-tools/1',embeddedGameAssets=False,sources=[dict(name=n,commit=c,archiveSha256=h) for n,c,h,_ in SOURCES],sourceSha256=hashlib.sha256((project/'tools/web_shader_compiler.cpp').read_bytes()+(project/'tools/web-shader/CMakeLists.txt').read_bytes()).hexdigest(),wasmBytes=(output/'shader-compiler.wasm').stat().st_size)

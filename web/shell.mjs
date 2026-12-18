@@ -185,6 +185,9 @@ button.addEventListener('click',async()=>{
     // never over the player's own (entry_probe.cpp).
     if(replayBytes){core.FS.writeFile('/replay.th175r',replayBytes);args.splice(args.indexOf('--frames'),2,'--play','/replay.th175r');}
     warmPngs(core);core.th175Audio=await prepareAudio(audioContext);
+    // One-shot effects go through WebSfx on SDL3.audioContext, the worklet's (tools/entry_probe.cpp
+    // web_effects); they hold and are dropped with this output.
+    core.th175Audio?.attach(core);
     core.callMain(configureOracle?configureOracle(core,args):args);
     if(!core.th175Status)throw Error(replayError?'录像无法播放：'+replayError:'游戏未进入帧循环');
     button.hidden=true;document.querySelector('#import').hidden=true;

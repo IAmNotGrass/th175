@@ -11,11 +11,11 @@
 #include "probe_gl.hpp"
 #include <cstdio>
 #include <deque>
+#include <unordered_map>
 #include <set>
 #include <stdexcept>
 #include <string>
 #include <sstream>
-#include <unordered_map>
 #include <vector>
 
 class ProbeSDL {
@@ -179,7 +179,29 @@ public:
     struct Released{uint32_t key;SDL_Texture *texture;size_t bytes;};
     static inline ProbeSDL *live_sdl_=nullptr;
     std::deque<Released> released_;size_t released_bytes_=0;
+    // Image files are immutable (scripts draw only into RenderTarget textures), so a file opened
+    // again while an image of it is still alive gets that texture instead of a second decode:
+    // the character select reopens the title's wallpaper and noise before the title lets go of
+    // them. The count of images holding a texture is kept on the texture itself.
+    std::unordered_map<uint32_t,SDL_Texture*> shared_;
+    void share(uint32_t key,SDL_Texture *texture){if(key)shared_.emplace(key,texture);}
+    SDL_Texture *take_shared(uint32_t key,int w,int h){
+        auto found=shared_.find(key);if(found==shared_.end())return nullptr;
+        float tw=0,th=0;
+        if(!SDL_GetTextureSize(found->second,&tw,&th) || (int)tw!=w || (int)th!=h)return nullptr;
+        SDL_PropertiesID props=SDL_GetTextureProperties(found->second);
+        SDL_SetNumberProperty(props,"th175.refs",SDL_GetNumberProperty(props,"th175.refs",1)+1);
+        EM_ASM({const stats=Module['th175PngStats'];if(stats)stats.shared=(stats.shared|0)+1;});
+        return found->second;
+    }
     static void release_texture(SDL_Texture *texture){
+        SDL_PropertiesID props=SDL_GetTextureProperties(texture);
+        const Sint64 refs=SDL_GetNumberProperty(props,"th175.refs",1);
+        if(refs>1){SDL_SetNumberProperty(props,"th175.refs",refs-1);return;}
+        if(live_sdl_){
+            auto found=live_sdl_->shared_.find((uint32_t)SDL_GetNumberProperty(props,"th175.key",0));
+            if(found!=live_sdl_->shared_.end() && found->second==texture)live_sdl_->shared_.erase(found);
+        }
         if(!live_sdl_ || !live_sdl_->keep_released(texture))SDL_DestroyTexture(texture);
     }
     bool keep_released(SDL_Texture *texture){
@@ -393,27 +415,9 @@ public:
     // A live gamepad as an XINPUT_STATE (packet number, wButtons, triggers, thumbs)
     // for XInput slot 0-3: the connected gamepads in SDL's order. False when the
     // slot has no gamepad. The gamepad subsystem starts on first use.
-    bool gamepad(int slot,unsigned char state[16]){
-        if(!gamepads_started){gamepads_started=true;gamepads_ok=SDL_InitSubSystem(SDL_INIT_GAMEPAD);}
-        if(!gamepads_ok || slot<0 || slot>3)return false;
-        int count=0;SDL_JoystickID *ids=SDL_GetGamepads(&count);
-        SDL_JoystickID id=ids && slot<count?ids[slot]:0;SDL_free(ids);
-        if(!id)return false;
-        SDL_Gamepad *pad=SDL_GetGamepadFromID(id);if(!pad)pad=SDL_OpenGamepad(id);if(!pad)return false;
-        static const std::pair<SDL_GamepadButton,int> bits[]={{SDL_GAMEPAD_BUTTON_DPAD_UP,0},{SDL_GAMEPAD_BUTTON_DPAD_DOWN,1},{SDL_GAMEPAD_BUTTON_DPAD_LEFT,2},
-            {SDL_GAMEPAD_BUTTON_DPAD_RIGHT,3},{SDL_GAMEPAD_BUTTON_START,4},{SDL_GAMEPAD_BUTTON_BACK,5},{SDL_GAMEPAD_BUTTON_LEFT_STICK,6},{SDL_GAMEPAD_BUTTON_RIGHT_STICK,7},
-            {SDL_GAMEPAD_BUTTON_LEFT_SHOULDER,8},{SDL_GAMEPAD_BUTTON_RIGHT_SHOULDER,9},{SDL_GAMEPAD_BUTTON_SOUTH,12},{SDL_GAMEPAD_BUTTON_EAST,13},
-            {SDL_GAMEPAD_BUTTON_WEST,14},{SDL_GAMEPAD_BUTTON_NORTH,15}};
-        unsigned buttons=0;for(auto [b,bit]:bits)if(SDL_GetGamepadButton(pad,b))buttons|=1u<<bit;
-        auto trigger=[&](SDL_GamepadAxis a){int v=SDL_GetGamepadAxis(pad,a);return (unsigned char)(v<=0?0:v*255/32767);};
-        auto thumb=[&](SDL_GamepadAxis a,bool flip){int v=SDL_GetGamepadAxis(pad,a);if(flip)v=-1-v;return (int16_t)v;};   // XInput's Y points up
-        int16_t thumbs[4]={thumb(SDL_GAMEPAD_AXIS_LEFTX,false),thumb(SDL_GAMEPAD_AXIS_LEFTY,true),thumb(SDL_GAMEPAD_AXIS_RIGHTX,false),thumb(SDL_GAMEPAD_AXIS_RIGHTY,true)};
-        uint32_t packet=++gamepad_packets;memcpy(state,&packet,4);
-        state[4]=(unsigned char)buttons;state[5]=(unsigned char)(buttons>>8);
-        state[6]=trigger(SDL_GAMEPAD_AXIS_LEFT_TRIGGER);state[7]=trigger(SDL_GAMEPAD_AXIS_RIGHT_TRIGGER);
-        memcpy(state+8,thumbs,8);
-        return true;
-    }
+    // Defined in tools/entry_probe.cpp, the only caller: the launcher's source check (INPUT-04)
+    // reads the compiled translation units for the normalized gamepad calls.
+    bool gamepad(int slot,unsigned char state[16]);
     bool quit()const{return quit_;}
     // At most ~0.2 s waits for the device: a run faster than real time (oracle
     // replays) or a display above 60 Hz otherwise queued audio without bound
@@ -440,19 +444,21 @@ public:
     // The texture for a file that needs no decoding: kept from an earlier load or made between frames.
     SDL_Texture *ready_texture(uint32_t key,uint32_t w,uint32_t h){
         if(!w || !h || w>2048 || h>2048)return nullptr;
-        if(SDL_Texture *texture=take_released(key,(int)w,(int)h))return texture;
+        if(SDL_Texture *texture=take_shared(key,(int)w,(int)h))return texture;
+        if(SDL_Texture *texture=take_released(key,(int)w,(int)h)){share(key,texture);return texture;}
         std::vector<unsigned char> level0;
         SDL_Texture *texture=take_preload(key,(int)w,(int)h,&level0);
         if(texture){
             ProbeGL::schedule_mips(key,std::move(level0),(int)w,(int)h);
             SDL_SetNumberProperty(SDL_GetTextureProperties(texture),"th175.key",key);
+            share(key,texture);
         }
         return texture;
     }
     bool has_texture(uint32_t key)const{
         if(!key)return false;
         for(auto &r:released_)if(r.key==key)return true;
-        return preloaded_.count(key) || (loading_.texture && loading_.key==key);
+        return shared_.count(key) || preloaded_.count(key) || (loading_.texture && loading_.key==key);
     }
     // A PNG file's image from its header alone, when its texture is ready; empty otherwise.
     std::unique_ptr<Image> ready_image(uint32_t key,const std::vector<char> &header){
@@ -514,6 +520,9 @@ public:
         SDL_DestroySurface(surface);
         if(!texture)throw std::runtime_error(error("SDL_CreateTextureFromSurface"));
         if(key)SDL_SetNumberProperty(SDL_GetTextureProperties(texture),"th175.key",key);
+#ifdef __EMSCRIPTEN__
+        share(key,texture);
+#endif
         return texture;
     }
     SDL_Texture *dot() {

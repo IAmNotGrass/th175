@@ -259,6 +259,60 @@ game.exe 的 `AVS::GameLoop`（构造 00417b80，`Run` 00418630）开两个线�
 
 本地用 `node --test tools/test_launcher_input.mjs` 验证状态转换。`tools/test_web_eagler.mjs` 在 Chrome 模拟同源启动器，加载本机原版文件，检查方向键交接、拖动、确认、30 次按下和松开对应的 60 个键盘事件、页面暂停与恢复、存档限制及退出。事件数只验证传输层。独立网页的 `tools/test_web_touch.mjs` 在 Chromium 模拟横竖屏、三指斜移加攻击和吸水、取消操作与进入选人。真机和外部启动器的控件布局仍待验收。
 
+## 共享检查（2026-12-17）
+
+接入时没过的 5 项共享检查都改了，`ports:check --game=th175` 从 5/10 到 10/10（见下面的"结果"）。启动器这边的改动都在 `feat/th175` 的工作树里，没有提交。
+
+**触屏（TOUCH-09、TOUCH-14）。** 启动器的产品目录给 th175 登记了 `inputProfile: "fighting"`、`touchMovementModes: ["joystick","joystick-free"]` 和四个按键的标签：A 擦弹（Z）、B 攻击（X）、C 吸水（C）、D 跳跃（↑）。按键的位值与上一节一致，标签的中、英、日文案加在启动器的 `launcher/messages`。`touchFire` 改成按住 Z。
+
+- `web/launcher-input.mjs` 只接受 100～300 的灵敏度，范围外的值（包括 `NaN` 和字符串）直接报错，不去猜。
+- `tools/test_launcher_input.mjs` 加了两条：越界的灵敏度被拒绝，且不影响摇杆；按住的摇杆和按键在 120 次相同快照（角色暂时不能动时启动器发的就是这些）里一直保持，拖动换方向、松手后才抬键。
+- 启动器的 `tools/ports/touch-continuity.test.mjs` 对 th175 改为运行这条测试。th175 的拖动是相对按下点的，没有需要重建的目标位置。
+
+**手柄（INPUT-04）。** 宿主本来就用 SDL 的归一化手柄（`SDL_GetGamepadButton`、`SDL_GetGamepadAxis`）按原版 `input.avs` 的 XInput 布局读取。检查只读编译单元，而这段代码在头文件 `tools/probe_sdl.hpp` 里。现在把 `ProbeSDL::gamepad` 的定义移到 `tools/entry_probe.cpp`，头文件只留声明，行为不变。
+
+**画面呈现（DISPLAY-01～03）。** `browser_frame` 的 60 Hz 时钟提成 `tools/frame_clock.hpp`：按 rAF 时间戳累积欠下的步数，最多 4 步，4 ms 的余量让 120 Hz 下抖动的帧也严格隔帧走一步。画面只在走了一步之后绘制，两步之间画布保留上一帧。`tools/test_frame_clock.mjs` 编译并运行 `tools/test_frame_clock.cpp`：
+
+- 60、75、90、120、144、165、240 Hz 下 10 秒都正好 600 步；
+- 0～2 ms 抖动时，60 Hz 每帧一步，120 Hz 严格隔帧；
+- 掉一帧补两步，长时间卡顿最多补 4 步，`reset` 清掉欠账。
+
+把余量改成 0、上限改成 6、`reset` 改成空操作，测试都会失败。启动器的 `launcher/tests/test-presentation-contract-coverage.mjs` 登记了这份测试。
+
+2026-12-17 起，刷新率是 60 整数倍时，时钟按刷新次数锁定（第 31 篇"按刷新次数锁定"）。测试另加了按面板量到的抖动造的时间戳：60、120、240 Hz 各 12 个起始相位，锁定后没有一个画面挪刷新，每秒仍是 60 步；还测了 119.88、59.94 Hz 的长期步数，以及 120 → 144 → 60 Hz 的切换。把允许的晚到改成 0.5 次刷新、去掉估计值的拉动、不累计拉动、默认不锁定，测试也都会失败。
+
+**即时音效（AUDIO-07）。** 原先所有音效都在 AudioWorklet 的队列里排着，按每个 60 Hz 步混好的块播放（第 31 篇），从播放到出声要等队列攒够 3 步（约 50 ms）。现在一次性的音效直接交给启动器共享的 `common/include/eagler/audio/WebSfx.hpp`，在 Web Audio 上立即开始。
+
+- 规则（`tools/entry_probe.cpp` 的 `web_effects`）：每步混音之前，把刚开始播放的音效交给 WebSfx，条件是非 BGM、只播一次、已完整解码；每个声部用混音器的 serial 作为键，音量是该音的音量乘主音量。
+- 循环或多次重复的音效仍留在混音器里，因为 WebSfx 只能循环整个缓冲，不支持原版的循环区间。Web Audio 还没准备好时，所有音效也都照旧走混音器。
+- 混音器照常推进这些声部（脚本读得到的位置、播放次数都不变），只是不再把它们加进自己的混音（`Voice::external`）。所以游戏状态和 trace 与以前相同。
+- 游戏停掉的声部，WebSfx 也停；自然播完的，等它在 Web Audio 上放完再释放。
+- 暂停、切后台和录像的停顿都会让 WebSfx 停住；录像在无声快进后重新同步时，会把 WebSfx 的音效清掉，和 worklet 的处理一样。
+- 启动器的音乐、音效两个滑块：外壳提供 `Module.eaglerSetAudioLevels`，worklet 用它分别缩放音乐和它自己混的音效；WebSfx 的音效走启动器自己的音效增益。`tools/test_audio_worklet.mjs` 加了相应的用例，去掉任一缩放都会失败。
+- 只有在 eagler-touhou 的树里（或设置了 `EAGLER_COMMON`）构建才会接入 WebSfx；单独构建本仓库时，所有音效照旧走混音器。
+
+**CI 打包。** 启动器的 `launcher/scripts/build-runtime-candidate.mjs` 加了 th175 的配方：用 `build-runtime` 构建，指定 emsdk 7.0.1，依赖放在 `TH175_VENDOR`。
+
+- GIFLIB 现在和 FreeType、着色器工具一样，缺了就按固定的 SHA-256 下载。
+- Squirrel 3.1 不下载。构建会核对 `tools/prepare_squirrel.py` 里固定的源码树哈希（47 个文件，经过 `squirrel_as_original` 的修改之后计算），树不一致或缺失都直接报错。
+- 在本机跑完整的候选构建时，打包这一步拒绝了 `shader-compiler.mjs`：它按 `-sENVIRONMENT=web,worker,node` 链接，带有 `node:` 导入。现在 `tools/web-shader` 链接出两个文件：随 Runtime 发布的 `shader-compiler` 只支持浏览器；`shader-compiler-node` 供 `tools/test_web_shaders.mjs` 在 Node 里使用。改完之后本机候选构建完整通过（29 个文件，打包成功）。
+
+### 结果
+
+- `ports:check --game=th175 --variant=normal`：接入时是 5/10，现在是 9/10。唯一失败的 normal-presentation 不是 th175 的问题：从上游合入的 th143 在 `test-presentation-contract-coverage.mjs` 里没有登记呈现验证，整个测试文件因此失败。临时把 th143 排除在比较之外后是 10/10。
+- 本机候选构建（`build-runtime-candidate.mjs`，不带发布计划）：构建、启动器的 Runtime 检查和打包全部通过，共 29 个文件。`th175.wasm` 为 3,231,389 字节，不带 WebSfx 时是 3,229,487 字节。
+- 网页回归：同一份源码带 WebSfx 构建独立版，播放灵梦 Hard 第一关的录像（8,821 帧），与改动前的基准摘要对照。trace 共 196,846,362 字节，188 块全部相同；8,820 帧画面全部相同。两次运行各有 410 个音效经 WebSfx 播放，这个数现在由 `tools/profile_mobile.mjs` 的验证模式统计。
+- 原生宿主：抽了 5 项 `regress.sh`（菜单、音乐室、暂停、XInput 按键设置、DirectInput 摇杆），与原版基准逐条一致。
+- 单元测试：`test_launcher_input` 10/10、`test_frame_clock`、`test_audio_worklet`（新增启动器音量和 WebSfx 挂起的用例）、`test_web_shaders`（用 Node 版编译器，44 个转换）都通过。
+- 启动器：`i18n:check` 通过（2,895 条）。`test-i18n`（页面标题）和 `test-integrations`（th128 的 thprac 声明）在撤掉这次改动后照样失败；另有两个测试文件缺模块。这些都不是 th175 引起的。
+
 ## 下一步
 
-1. 在真实启动器上确认触摸层的按住与切换模式、双指操作和切后台恢复，再复测适配表的共享检查（PLAN 的 G）。
+1. 真机触屏：在手机上的启动器里确认格斗触屏层：四个按键的标签和位置、按住 C 吸水、双指、切到后台再回来；然后按适配表的步骤补齐 TOUCH-01～16 的手动记录。
+2. 手柄：在浏览器里用真手柄确认方向、按钮、热插拔和多个手柄（INPUT-04 的手动部分、INPUT-07）。
+3. 高刷新率：在 120、144 Hz 的真实显示器和手机上测逻辑步进和画面节奏（DISPLAY-02），120 Hz 下用 `Module._th175_frame_lock(0|1)` 对照锁定前后，并核对 DISPLAY-04～08。
+4. 音效：在真实设备上测按键到出声的延迟（AUDIO-07），确认两个音量滑块各自生效，暂停、切后台、录像倍速和跳转之后没有残留或卡住的音效。
+5. CI：
+   - 定下 Squirrel 3.1 的来源：要么下载确认后固定压缩包的校验值，要么把 MIT 许可的源码放进本仓库；
+   - CI 环境要有 emsdk 7.0.1（其他作品用 6.0.9）、CMake、Ninja，以及提供 `tarfile.data_filter` 的 Python 3.10 以上（`docs/DEVELOPMENT.md`）；
+   - 在 CI 上真正跑一次候选构建。

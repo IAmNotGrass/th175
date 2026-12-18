@@ -108,6 +108,13 @@ async function run(){
       };
     },o.verify==='trace');
   }
+  // The sound effects the host started through eagler-touhou's WebSfx (tools/entry_probe.cpp
+  // web_effects, builds that have it): each plays on an AudioBufferSourceNode, the worklet on none.
+  if(o.verify)await page.addInitScript(()=>{
+    window.webSfxStarts=0;
+    const create=BaseAudioContext.prototype.createBufferSource;
+    BaseAudioContext.prototype.createBufferSource=function(...args){++window.webSfxStarts;return create.apply(this,args);};
+  });
   await page.goto(url.href);
   await page.locator('#packages').setInputFiles(['game.exe','data.cga','data.cgb'].map(n=>resolve(o.game,n)));
   if(o.replay)await page.locator('#replay').setInputFiles(resolve(o.replay));
@@ -119,12 +126,13 @@ async function run(){
       return s?.phase==='stopped';
     },null,{timeout:Math.max(240000,report.frames*120)});
     const digest=await page.evaluate(()=>window.mobileDigest());
+    report.webSfxStarts=await page.evaluate(()=>window.webSfxStarts);
     const {status,pixels,blocks,total}=digest;
     if(!report.frames || status.frames!==report.frames || pixels.length!==status.frames-1 ||
        pixels.some((row,i)=>!row.startsWith((i+1)+' ')) || (o.verify==='trace' && !total))throw Error('Incomplete replay');
     const reference=o.compare && JSON.parse(readFileSync(o.compare,'utf8'));
     writeFileSync(resolve(o.work,'digest.json'),JSON.stringify({sha256:report.sha256,...digest})+'\n');
-    console.log('VERIFY',report.sha256,status.frames,'frames',pixels.length,'pictures',total,'trace bytes',blocks.length,'blocks',digest.warmup,report.shadow);
+    console.log('VERIFY',report.sha256,status.frames,'frames',pixels.length,'pictures',total,'trace bytes',blocks.length,'blocks',digest.warmup,report.shadow,'WebSfx starts',report.webSfxStarts);
     if(reference){
       if(reference.sha256!==report.sha256 || reference.status.frames!==status.frames)throw Error('Wrong reference replay or length');
       const frame=pixels.findIndex((p,i)=>reference.pixels[i]!==p);

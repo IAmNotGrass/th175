@@ -7,6 +7,7 @@
 // "<gif>.ini". A FramePointer only keeps a tick; step() wraps it at the length.
 #ifndef TH175_PROBE_ANIMATION_HPP
 #define TH175_PROBE_ANIMATION_HPP
+#include "probe_number.hpp"
 #include <array>
 #include <cstdint>
 #include <cstdlib>
@@ -124,8 +125,8 @@ inline void load_parameters(TimeLine &timeline,std::string text){
         if(section>=timeline.params.size())continue;
         Params &p=timeline.params[section];
         if(!p.set){p.offset_x=timeline.params[0].offset_x;p.offset_y=timeline.params[0].offset_y;p.set=true;}
-        if(key=="offset.x"){p.offset_x=(float)std::atof(value.c_str());continue;}
-        if(key=="offset.y"){p.offset_y=(float)std::atof(value.c_str());continue;}
+        if(key=="offset.x"){p.offset_x=(float)probe_number::atof(value.c_str());continue;}
+        if(key=="offset.y"){p.offset_y=(float)probe_number::atof(value.c_str());continue;}
         if(key.compare(0,10,"collision.")!=0)continue;
         int index=std::atoi(key.c_str()+10);
         if(p.count<index+1)p.count=index+1;
@@ -138,11 +139,11 @@ inline void load_parameters(TimeLine &timeline,std::string text){
             int shape=-1;for(int i=0;i<5;++i)if(value==names[i])shape=i;
             c.shape=shape>=0?shape:std::atoi(value.c_str());
         }
-        else if(field=="left")c.left=(float)std::atof(value.c_str());
-        else if(field=="top")c.top=(float)std::atof(value.c_str());
-        else if(field=="width")c.width=(float)std::atof(value.c_str());
-        else if(field=="height")c.height=(float)std::atof(value.c_str());
-        else if(field=="angle")c.angle=(float)std::atof(value.c_str());
+        else if(field=="left")c.left=(float)probe_number::atof(value.c_str());
+        else if(field=="top")c.top=(float)probe_number::atof(value.c_str());
+        else if(field=="width")c.width=(float)probe_number::atof(value.c_str());
+        else if(field=="height")c.height=(float)probe_number::atof(value.c_str());
+        else if(field=="angle")c.angle=(float)probe_number::atof(value.c_str());
     }
     // Normalize negative extents; circles take the larger extent for both.
     for(size_t i=0;i<timeline.params.size();++i){

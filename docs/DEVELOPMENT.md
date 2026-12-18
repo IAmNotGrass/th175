@@ -9,7 +9,7 @@
 | Emscripten | 7.0.1 | `EMSDK` 指向已激活的 SDK |
 | Python | 3.10 以上，需提供 `tarfile.data_filter` | 建议使用 3.12 以上。构建脚本用 `python3 -I` 运行 |
 | CMake、Ninja | 3.20 以上 | 编译浏览器里的着色器编译器 |
-| Squirrel | 3.1（上游 `v3.1` 标签） | 源码放在 `squirrel-3.1/`；构建时按原版改哈希表的初始大小（`run_entry_probe.squirrel_as_original`，第 22 篇第十三轮） |
+| Squirrel | 3.1（3.1 稳定版，文件日期 2016-03-27） | 源码放在 `squirrel-3.1/`，构建不下载；按原版改哈希表的初始大小（`run_entry_probe.squirrel_as_original`，第 22 篇第十三轮）之后，按 `tools/prepare_squirrel.py` 里固定的源码树哈希核对 |
 | FreeType | 2.10.4，与原版 font_ft 相同 | `tools/prepare_freetype.py`，归档 SHA-256 固定 |
 | GIFLIB | 6.1.3 | `tools/prepare_giflib.py`，归档 SHA-256 固定 |
 | glslang、SPIRV-Tools、SPIRV-Headers、SPIRV-Cross | `tools/build_web_shaders.py` 里固定的提交 | 首次构建时按固定 SHA-256 取归档 |
@@ -30,7 +30,7 @@ EMSDK=/path/to/emsdk node tools/build-eagler.mjs
 | `th175.html`、`eagler-shell.mjs`、`launcher-input.mjs` | 启动器里的页面、协议外壳和输入映射 |
 | `th175.mjs`、`th175.wasm` | 宿主：Squirrel 3.1 执行原版字节码，SDL3 + WebGL 2 |
 | `packages.mjs`、`package-worker.mjs` | 在 worker 里解密三个原版资源包 |
-| `shader-runtime.mjs`、`shader-compiler.mjs`、`shader-compiler.wasm` | 把原版 HLSL 着色器在浏览器里翻译成 ESSL 3.00 |
+| `shader-runtime.mjs`、`shader-compiler.mjs`、`shader-compiler.wasm` | 把原版 HLSL 着色器在浏览器里翻译成 ESSL 3.00。这个编译器只支持浏览器，因为启动器打包时不接受 `node:` 导入；`tools/test_web_shaders.mjs` 用另外链接的 `shader-compiler-node` |
 | `manifest.json`、`runtime-files.json` | 启动器读取的身份与文件清单（大小、SHA-256） |
 | `licenses/` | 本作与第三方库的许可 |
 
@@ -79,6 +79,8 @@ python3 -I tools/serve_web_probe.py --work work/web-standalone --port 8176
 ```bash
 node --test tools/test_launcher_input.mjs
 node tools/test_audio_worklet.mjs
+node tools/test_frame_clock.mjs
+node tools/test_parsers.mjs
 node tools/test_web_eagler.mjs --game /path/to/th175
 node tools/test_web_touch.mjs --game /path/to/th175
 node tools/test_web_probe.mjs --url http://127.0.0.1:8176/ --import-dir /path/to/th175 --story --tutorial
@@ -86,4 +88,4 @@ node tools/test_web_replay.mjs --game /path/to/th175 --replay 录像.rpy --compl
 node tools/test_web_original_shaders.mjs --game /path/to/th175
 ```
 
-前两项在 Node 里运行。其余浏览器测试需要 `serve_web_probe.py` 在 8176 端口提供 `work/web-standalone`，以及 Playwright 和 Chromium（`--playwright`、`--browser`）。与原版逐帧对照的方法见 [PLAN.md](../PLAN.md) 和[第 30 篇](../notes/30-launcher-gate.md)。
+前四项在 Node 里运行：`test_frame_clock.mjs` 用本机的 C++ 编译器，`test_parsers.mjs` 用 `work/vendor/emsdk` 的 em++（没有时用本机编译器），核对宿主自己实现的正则和数值解析与 C++ 库的结果相同。其余浏览器测试需要 `serve_web_probe.py` 在 8176 端口提供 `work/web-standalone`，以及 Playwright 和 Chromium（`--playwright`、`--browser`）。与原版逐帧对照的方法见 [PLAN.md](../PLAN.md) 和[第 30 篇](../notes/30-launcher-gate.md)。

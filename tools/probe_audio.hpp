@@ -155,7 +155,9 @@ struct Sound {
         frame_count=pcm.size()/2;
     }
 };
-struct Voice {std::shared_ptr<Sound> sound;size_t position=0;int repeats=1;uint32_t serial=0;};
+// external: the voice sounds through another output (the browser's WebSfx, tools/entry_probe.cpp
+// web_effects); the mixer steps it as any other and leaves it out of its sum.
+struct Voice {std::shared_ptr<Sound> sound;size_t position=0;int repeats=1;uint32_t serial=0;bool external=false;};
 class Mixer {
     std::vector<Voice> voices_;
     // The original streams BGM (audio_xa2); decoding whole tracks and keeping
@@ -178,6 +180,7 @@ public:
     // voices it ends, so that output can tell a stop from a track that played to its end.
     bool track_stops=false;std::vector<uint32_t> stopped;
     const std::vector<Voice> &voices()const{return voices_;}
+    std::vector<Voice> &voices(){return voices_;}
     // A player setting outside the game (the launcher's "no music"): BGM still plays and
     // advances as the scripts see it, it is only left out of the output.
     bool bgm_muted=false;
@@ -281,7 +284,7 @@ public:
             for(size_t i=0;i<count;){
                 if(v.position>=end){if(v.repeats==1 || s.loop_begin>=end){v.position=total;break;}if(v.repeats>1)--v.repeats;v.position=s.loop_begin;if(s.type==4)++bgm_loops;}
                 const size_t n=std::min(count-i,end-v.position);
-                if(s.type!=4 || (!split && !bgm_muted)){
+                if(!v.external && (s.type!=4 || (!split && !bgm_muted))){
                     const float *src=s.pcm.data()+2*v.position;
                     float *dst=out.data()+2*i;
                     for(size_t j=0;j<2*n;++j)dst[j]+=src[j]*s.volume;

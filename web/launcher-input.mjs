@@ -38,8 +38,12 @@ export function launcherInput(sendKey, clock = globalThis) {
   }
   function controls(message) {
     const m = message.controls ?? message;
-    if (Number.isFinite(m.touchSensitivity)) {
-      sensitivity = Math.max(100, Math.min(300, m.touchSensitivity));
+    const touchSensitivity = m.touchSensitivity;
+    if (touchSensitivity != null) {
+      // TOUCH-14: 100–300% scales only the drag distance; the stick and the game's own speeds
+      // stay as they are. Any other value is the launcher's error, not a setting to guess at.
+      if (!(Number.isFinite(touchSensitivity)&&touchSensitivity>=100&&touchSensitivity<=300)) throw Error('Invalid touch sensitivity');
+      sensitivity = Math.max(100,Math.min(300,touchSensitivity));
       updateDrag();
     }
     direction(stick, m.joystickX, m.joystickY);

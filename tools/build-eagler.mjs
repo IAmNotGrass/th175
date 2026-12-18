@@ -32,8 +32,10 @@ if (process.argv.includes('--print-inputs')) {
   const {headerInputs, printRuntimeInputs} = await import(pathToFileURL(resolve(root, '../../tools/build/runtime-inputs.mjs')).href);
   const web = readdirSync(resolve(root, 'web')).map(name => resolve(root, 'web', name));
   await printRuntimeInputs({workspace: root, root, sources,
-    headers: [...headerInputs(resolve(root, 'tools')).filter(path => /[\\/]probe_[^\\/]+\.hpp$/.test(path)), ...web,
-      ...['build_web_probe.py', 'build_web_shaders.py', 'web_shader_compiler.cpp', 'web-shader/CMakeLists.txt', 'build-eagler.mjs'].map(name => resolve(root, 'tools', name))],
+    headers: [...headerInputs(resolve(root, 'tools')).filter(path => /[\\/](?:probe_[^\\/]+|frame_clock)\.hpp$/.test(path)), ...web,
+      ...['build_web_probe.py', 'build_web_shaders.py', 'web_shader_compiler.cpp', 'web-shader/CMakeLists.txt', 'build-eagler.mjs',
+        'prepare_freetype.py', 'prepare_giflib.py', 'prepare_squirrel.py', 'run_entry_probe.py'].map(name => resolve(root, 'tools', name)),
+      resolve(root, '../../common/include/eagler/audio/WebSfx.hpp')],
     flags});
 }
 

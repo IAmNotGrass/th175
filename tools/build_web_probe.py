@@ -119,7 +119,11 @@ def main():
     source_name=lambda path:('vendor/'+path.relative_to(vendors).as_posix()) if path.is_relative_to(vendors) else path.relative_to(project).as_posix()
     sys.path.insert(0,str(Path(__file__).resolve().parent))
     from run_entry_probe import squirrel_as_original
-    squirrel_as_original(vendor)
+    from prepare_giflib import prepare as prepare_giflib
+    from prepare_squirrel import verify as verify_squirrel
+    squirrel_as_original(vendor);verify_squirrel(vendor)
+    # GIFLIB, FreeType and the shader tools are fetched against pinned checksums when missing.
+    gif=prepare_giflib(vendors)
     sources=[project/'tools/entry_probe.cpp',project/'tools/probe_squtil.cpp',*sorted((vendor/'squirrel').glob('*.cpp')),*[vendor/'sqstdlib'/(name+'.cpp') for name in ('sqstdaux','sqstdmath','sqstdstring','sqstdrex')]]
     # -mno-nontrapping-fptoint: out-of-range and NaN float->int conversions give
     # INT_MIN like x86 cvttss2si (the original), not wasm's saturating result
@@ -138,7 +142,11 @@ def main():
     # built with nontrapping-fptoint, and the WebAssembly backend gives every function the union
     # of the module's features, so -mno-nontrapping-fptoint stops applying and float->int
     # conversions saturate (NaN -> 0); the stage result's calc_bonus depends on it (notes/22).
-    compile_command=[sys.executable,str(compiler),*common,'-O3','-flto','-std=c++17','-include','cmath','-include','limits','-DTH175_SDL','-DSQ_EXCLUDE_DEFAULT_MEMFUNCTIONS','-I',str(vendor/'include'),'-I',str(vendor/'squirrel'),'-I',str(gif),'-c']
+    # eagler-touhou's shared headers: common/include when this is ports/th175 in its tree, or
+    # EAGLER_COMMON. The host sends sound effects to its WebSfx output when they are there (AUDIO-07).
+    eagler_common=Path(os.environ['EAGLER_COMMON']) if os.environ.get('EAGLER_COMMON') else project.parent.parent/'common'
+    eagler_include=['-I',str((eagler_common/'include').resolve())] if (eagler_common/'include/eagler/audio/WebSfx.hpp').is_file() else []
+    compile_command=[sys.executable,str(compiler),*common,'-O3','-flto','-std=c++17','-include','cmath','-include','limits','-DTH175_SDL','-DSQ_EXCLUDE_DEFAULT_MEMFUNCTIONS','-I',str(vendor/'include'),'-I',str(vendor/'squirrel'),'-I',str(gif),*eagler_include,'-c']
     link_command=[sys.executable,str(compiler),*common,'-O3',
         '-sMODULARIZE=1','-sEXPORT_ES6=1','-sEXPORT_NAME=createTh175','-sENVIRONMENT=web','-sINVOKE_RUN=0','-sEXIT_RUNTIME=0',
         '-sALLOW_MEMORY_GROWTH=1','-sINITIAL_MEMORY=134217728','-sMAXIMUM_MEMORY=2147483648','-sSTACK_SIZE=4194304',

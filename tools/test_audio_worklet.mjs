@@ -194,4 +194,29 @@ for(const every of [800,1600]){
   const got=frames(r.left).filter(x=>x!==0);
   assert.equal(got.length,4*800-1);assert.equal(got[63],4*800+65);assert.equal(got.at(-1),8*800);
 }
-console.log('audio worklet: looping through stalls, end of track, stop, pause, page stop, mute, volume and effects queue passed');
+// 6. The launcher's levels (web/eagler-shell.mjs eaglerSetAudioLevels): the music and the effects
+//    mixed here scale apart, under the game's master volume, and the music keeps its place.
+{
+  const output=await setup(),game=new Game(output,{total:400000});game.play();
+  let r=run(game,output,1);
+  output.levels(0.5,0);
+  r=run(game,output,0.5,{at:r.now});
+  const tail=r.left.slice(2048).map(x=>Math.round(x*2/SCALE));
+  assert(tail[0]>S);
+  for(let i=1;i<tail.length;++i)assert.equal(tail[i],tail[i-1]+1);
+}
+{
+  const output=await setup(),game=new Game(output,{effects:()=>0.5});
+  output.levels(0,0.5);output.gain(0.5);
+  const r=run(game,output,1);
+  assert(r.left.slice(-4096).every(x=>x===0.125));
+}
+// The one-shot effects the game plays through WebSfx (tools/entry_probe.cpp web_effects) hold,
+// resume and are dropped with this output.
+{
+  const output=await setup(),calls=[];
+  output.attach({_th175_sfx_hold:on=>calls.push('hold '+on),_th175_sfx_clear:()=>calls.push('clear')});
+  output.hold(true);output.hold(false);output.resync();output.close();
+  assert.deepEqual(calls,['hold 1','hold 0','clear','clear']);
+}
+console.log('audio worklet: looping through stalls, end of track, stop, pause, page stop, mute, volume, launcher levels, effects queue and WebSfx hold passed');
