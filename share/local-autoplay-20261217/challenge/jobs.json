@@ -1,0 +1,131 @@
+{
+ "max_running": 11,
+ "jobs": [
+  {
+   "role": "kanako",
+   "difficulty": "easy",
+   "width": 10,
+   "batches": 2
+  },
+  {
+   "role": "yorigami_js",
+   "difficulty": "easy",
+   "width": 10,
+   "batches": 2
+  },
+  {
+   "role": "murasa",
+   "difficulty": "easy",
+   "width": 10,
+   "batches": 2
+  },
+  {
+   "role": "reimu",
+   "difficulty": "easy",
+   "width": 10,
+   "batches": 2
+  },
+  {
+   "role": "toutetu",
+   "difficulty": "easy",
+   "width": 10,
+   "batches": 2
+  },
+  {
+   "role": "flandre",
+   "difficulty": "easy",
+   "width": 10,
+   "batches": 2
+  },
+  {
+   "role": "marisa",
+   "difficulty": "easy",
+   "width": 10,
+   "batches": 2
+  },
+  {
+   "role": "marisa",
+   "difficulty": "normal",
+   "width": 10,
+   "batches": 2
+  },
+  {
+   "role": "reimu",
+   "difficulty": "normal",
+   "width": 10,
+   "batches": 2
+  },
+  {
+   "role": "kanako",
+   "difficulty": "normal",
+   "width": 10,
+   "batches": 2
+  },
+  {
+   "role": "yorigami_js",
+   "difficulty": "normal",
+   "width": 10,
+   "batches": 2
+  },
+  {
+   "role": "murasa",
+   "difficulty": "normal",
+   "width": 10,
+   "batches": 2
+  },
+  {
+   "role": "flandre",
+   "difficulty": "normal",
+   "width": 10,
+   "batches": 2
+  },
+  {
+   "role": "toutetu",
+   "difficulty": "normal",
+   "width": 10,
+   "batches": 2
+  },
+  {
+   "role": "reimu",
+   "difficulty": "hard",
+   "width": 10,
+   "batches": 2
+  },
+  {
+   "role": "marisa",
+   "difficulty": "hard",
+   "width": 10,
+   "batches": 2
+  },
+  {
+   "role": "kanako",
+   "difficulty": "hard",
+   "width": 10,
+   "batches": 2
+  },
+  {
+   "role": "murasa",
+   "difficulty": "hard",
+   "width": 10,
+   "batches": 2
+  },
+  {
+   "role": "yorigami_js",
+   "difficulty": "hard",
+   "width": 10,
+   "batches": 2
+  },
+  {
+   "role": "flandre",
+   "difficulty": "hard",
+   "width": 10,
+   "batches": 2
+  },
+  {
+   "role": "toutetu",
+   "difficulty": "hard",
+   "width": 10,
+   "batches": 2
+  }
+ ]
+}
