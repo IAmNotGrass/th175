@@ -60,7 +60,7 @@ try{
   const mount=(path,bytes)=>mockFiles.set('/assets/'+pathHash(path),bytes);
   const encode=s=>new TextEncoder().encode(s);
   mount('data/event/script/reimu_stage1.nut',encode('stage_woods'));
-  mount('data/sprite/stage_woods/.index',encode('../skip.gif,32\nfirst.gif,32\nsecond.gif,32\n'));
+  mount('data/sprite/stage_woods/.index',encode('../skip.gif,32\nfirst.gif,32\nsecond.gif,32\nsecond.gif,32\n'));
   const gif=new Uint8Array(35);
   gif.set(encode('GIF89a'));gif[6]=2;gif[8]=1;
   for(const n of ['../skip','first','second'])mount('data/sprite/stage_woods/'+n+'.gif',gif);
@@ -76,6 +76,7 @@ try{
   assert.equal(gifCache.ready(parseInt(pathHash('data/sprite/stage_woods/first.gif'),16)),false);
   const strip=Uint8Array.from({length:16},(_,i)=>i);
   stageWorker.onmessage({data:strip});
+  if(!stageWorker.closed)stageWorker.onmessage({data:strip}); // Complete any duplicate request so accounting is observable.
   const second=parseInt(pathHash('data/sprite/stage_woods/second.gif'),16);
   assert.ok(gifCache.ready(second));
   const pixels=new Uint8Array(16);
@@ -83,6 +84,8 @@ try{
   assert.equal(gifCache.take(second,2,2,0,pixels),true);
   assert.deepEqual(pixels,strip);
   assert.equal(core.th175PngStats.gifHits,1);
+  assert.deepEqual([core.th175PngStats.decoded,core.th175PngStats.bytes],[1,0]);
+  assert.ok(stageWorker.closed);
   timers[1]();
   // The host may turn ready pixels into a texture between frames: each entry
   // is handed out once, read by rows, then counted until the script opens the

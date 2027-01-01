@@ -42,7 +42,7 @@ export function warmPngs(core){
     try{
       while(queue.length){
         const path=queue.shift(), key=keyOf(path);
-        if(seen.has(key))continue;
+        if(seen.has(key) || cache.has(key))continue;
         const bytes=read(path);
         if(!bytes || bytes.length<33)continue;
         const view=new DataView(bytes.buffer,bytes.byteOffset,bytes.byteLength);
