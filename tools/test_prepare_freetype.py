@@ -67,6 +67,19 @@ class CompilerCacheTest(unittest.TestCase):
         self.assertEqual(self.build(), self.build())
         self.assertEqual(self.compiles, 1)
 
+    def test_source_filename_and_content_have_separate_boundaries(self):
+        header = self.source / 'a.h'
+        header.write_bytes(b'.hordinary text')
+        self.build(); self.build()
+        self.assertEqual(self.compiles, 1)
+        old = json.loads(self.stamp().read_text())['fingerprint']
+
+        header.unlink()
+        (self.source / 'a.h.h').write_bytes(b'ordinary text')
+        self.build(); self.build()
+        self.assertEqual(self.compiles, 2)
+        self.assertNotEqual(old, json.loads(self.stamp().read_text())['fingerprint'])
+
     def test_same_path_changed_driver_file_recompiles(self):
         self.build()
         self.a.write_bytes(b'generic compiler file C')

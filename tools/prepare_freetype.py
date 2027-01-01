@@ -23,7 +23,7 @@ import tarfile
 import tempfile
 import urllib.request
 
-CACHE_SCHEMA = 2
+CACHE_SCHEMA = 3
 VERSION = '2.10.4'
 SHA256 = '86a854d8905b19698bbc8f23b860bc104246ce4854dcea8e3b0fb21284f75784'
 URL = f'https://download.savannah.gnu.org/releases/freetype/freetype-{VERSION}.tar.xz'
@@ -192,11 +192,14 @@ def objects(source_root, out, compiler, env=None, jobs=8):
     identity = compiler_fingerprint(compiler, env)
     cacheable = (identity.get('emscripten_settings', True) is not None
                  and not identity.get('gcc_external_includes', False))
-    digest = hashlib.sha256(json.dumps([CACHE_SCHEMA, compiler, identity], sort_keys=True).encode())
+    files = []
     for path in sorted(source_root.rglob('*')):
         if path.suffix in ('.c', '.h') and path.is_file():
-            digest.update(str(path.relative_to(source_root)).encode()); digest.update(path.read_bytes())
-    stamp, fingerprint = out / 'freetype.json', digest.hexdigest()
+            files.append((path.relative_to(source_root).as_posix(),
+                          hashlib.sha256(path.read_bytes()).hexdigest()))
+    inputs = json.dumps([CACHE_SCHEMA, compiler, identity, files], sort_keys=True, separators=(',', ':'))
+    stamp = out / 'freetype.json'
+    fingerprint = hashlib.sha256(inputs.encode()).hexdigest()
     result = [out / (Path(name).stem + '.o') for name in SOURCES]
     previous = json.loads(stamp.read_text()) if cacheable and stamp.is_file() else {}
     if (cacheable and previous.get('schema') == CACHE_SCHEMA and previous.get('fingerprint') == fingerprint
