@@ -1,0 +1,111 @@
+--- a/matching/vspace/model.cpp
++++ b/matching/vspace/model.cpp
+@@ -83,21 +83,32 @@
+ constexpr int noInterface = 0x80004002;
+ constexpr unsigned maxChildren = 16;
+ 
+-struct Parent {
+-    char pad[16];
+-    int count;
++struct Node;
++struct QueryBuffer {
++    Node **entries;
++    int cursor, size;
++    unsigned capacity;
++    int cacheReferences;
++    bool active;
+ };
++
++#pragma pack(push, 4)
+ struct Node {
+     void *owner;
+-    int x, y, z;
++    int depth;
++    long long cell;
+     Node *next, *previous;
+-    char pad18[0x10];
++    struct Bounds {
++        int left, top, right, bottom;
++    } bounds;
+     bool offscreen;
+-    char pad29[3];
+-    int count, unused;
+-    Parent *parent;
++    Node **cache;
++    unsigned cachedCount;
++    QueryBuffer *cacheOwner;
+     int generation, pad3c;
+ };
++#pragma pack(pop)
++static_assert(sizeof(QueryBuffer) == 24 && alignof(Node) == 4, "x86 spatial query layout");
+ using Bucket = Node;
+ static_assert(sizeof(Node) == 64, "node stride");
+ 
+@@ -185,14 +196,14 @@
+ int QuadTree::detach(Node *node) {
+     if (!node)
+         return failure;
+-    const int x = node->x;
+-    if (x != -1) {
+-        Bucket *bucket = &nodes[offsets[x] + node->y];
+-        if (bucket->count) {
+-            if (bucket->parent)
+-                --bucket->parent->count;
+-            bucket->count = 0;
+-            bucket->unused = 0;
++    const int depth = node->depth;
++    if (depth != -1) {
++        Bucket *bucket = &nodes[offsets[depth] + node->cell];
++        if (bucket->cache) {
++            if (bucket->cacheOwner)
++                --bucket->cacheOwner->cacheReferences;
++            bucket->cache = nullptr;
++            bucket->cachedCount = 0;
+         }
+         Node *previous = node->previous;
+         Node *next = node->next;
+@@ -202,9 +213,8 @@
+             next->previous = previous;
+         node->previous = nullptr;
+         node->next = nullptr;
+-        node->x = -1;
+-        node->y = -1;
+-        node->z = -1;
++        node->depth = -1;
++        node->cell = -1;
+         ++changes;
+     }
+     return 0;
+@@ -698,7 +708,7 @@
+ 
+ inline void attachRoot(QuadTree *t, Entity *e) {
+     Node *node = e->node;
+-    if (node && node->x) {
++    if (node && node->depth) {
+         t->detach(node);
+         Node *first = t->nodes->next;
+         t->nodes->next = node;
+@@ -706,9 +716,8 @@
+         node->next = first;
+         if (first)
+             first->previous = node;
+-        node->x = 0;
+-        node->y = 0;
+-        node->z = 0;
++        node->depth = 0;
++        node->cell = 0;
+         ++t->changes;
+     }
+ }
+@@ -1018,9 +1027,8 @@
+     }
+     memset(node, 0, sizeof(Node));
+     node->owner = e;
+-    node->x = -1;
+-    node->y = -1;
+-    node->z = -1;
++    node->depth = -1;
++    node->cell = -1;
+     ++entityCount;
+     e->node = node;
+     e->tree = &tree;

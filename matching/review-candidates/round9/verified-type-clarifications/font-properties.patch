@@ -1,0 +1,48 @@
+--- a/matching/font_ft/model.cpp
++++ b/matching/font_ft/model.cpp
+@@ -67,7 +67,7 @@
+     FontName name;
+     unsigned char reserved[4];
+     int field20;
+-    int field24, field28;
++    int pixelSize, fontWeight;
+     unsigned char field2c, field2d, field2e;
+     float field30;
+     unsigned char curveTable[256];
+@@ -75,7 +75,8 @@
+ static_assert(__builtin_offsetof(State, handle) == 0x00, "font handle");
+ static_assert(__builtin_offsetof(State, name) == 0x04, "font name");
+ static_assert(__builtin_offsetof(State, field20) == 0x20, "font metric threshold");
+-static_assert(__builtin_offsetof(State, field24) == 0x24, "first integer property");
++static_assert(__builtin_offsetof(State, pixelSize) == 0x24, "nominal pixel size");
++static_assert(__builtin_offsetof(State, fontWeight) == 0x28, "font weight");
+ static_assert(__builtin_offsetof(State, field2c) == 0x2c, "first byte property");
+ static_assert(__builtin_offsetof(State, field30) == 0x30, "float property");
+ static_assert(__builtin_offsetof(State, curveTable) == 0x34, "curve table offset");
+@@ -147,11 +148,11 @@
+ }
+ 
+ int FontAPI_FT::set24(int value) {
+-    state->field24 = value;
++    state->pixelSize = value;
+     return 0;
+ }
+ int FontAPI_FT::set28(int value) {
+-    state->field28 = value;
++    state->fontWeight = value;
+     return 0;
+ }
+ int FontAPI_FT::set2c(unsigned char value) {
+@@ -167,10 +168,10 @@
+     return 0;
+ }
+ int FontAPI_FT::get24() {
+-    return state->field24;
++    return state->pixelSize;
+ }
+ int FontAPI_FT::get28() {
+-    return state->field28;
++    return state->fontWeight;
+ }
+ unsigned char FontAPI_FT::get2c() {
+     return state->field2c;

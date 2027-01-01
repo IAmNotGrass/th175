@@ -1,0 +1,23 @@
+--- a/matching/audio_xa2/model.cpp
++++ b/matching/audio_xa2/model.cpp
+@@ -333,8 +333,7 @@
+     unsigned streamPosition;
+     unsigned char reserved68[4];
+     VoiceNode *voices;
+-    unsigned char reserved70[0x28];
+-    Voice *voice;
++    unsigned char reserved70[0x2c]; // Remainder of the modeled PCM prefix; not one Voice*.
+ 
+   public:
+     PCM();
+@@ -380,7 +379,9 @@
+     };
+ };
+ 
+-PCM::PCM() : references(1), active(0), flag(0), voice(nullptr) {}
++static_assert(sizeof(PCM) == 0x9c && alignof(PCM) == 4, "x86 PCM modeled prefix layout");
++
++PCM::PCM() : references(1), active(0), flag(0) {}
+ PCM::CallBack::CallBack(PCM *resource) : owner(resource) {}
+ int PCM::slot6(void *) {
+     return 0x80004005;
