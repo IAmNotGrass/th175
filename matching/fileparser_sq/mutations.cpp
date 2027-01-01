@@ -29,85 +29,44 @@ struct SquirrelFunctions {
 };
 extern "C" SquirrelFunctions *squirrel;
 extern "C" const char argumentError[];
-extern "C" int __cdecl insert_cell(void *vm) {
-    Csv *p_csv = nullptr;
-    squirrel->getInstance(vm, 1, reinterpret_cast<void **>(&p_csv), nullptr);
-    if (!p_csv)
-        return squirrel->throwError(vm, "invalid instance");
-    int count = squirrel->getTop(vm) - 1;
-    if (count != 2)
-        return squirrel->throwError(vm, argumentError);
-    int x = -1;
-    squirrel->getInteger(vm, 2, &x);
-    int y = -1;
-    squirrel->getInteger(vm, 3, &y);
-    p_csv->insertCell(x, y);
-    return 0;
-}
-extern "C" int __cdecl insert_column(void *vm) {
-    Csv *p_csv = nullptr;
-    squirrel->getInstance(vm, 1, reinterpret_cast<void **>(&p_csv), nullptr);
-    if (!p_csv)
-        return squirrel->throwError(vm, "invalid instance");
-    int count = squirrel->getTop(vm) - 1;
-    if (count != 1)
-        return squirrel->throwError(vm, argumentError);
-    int position = -1;
-    squirrel->getInteger(vm, 2, &position);
-    p_csv->insertColumn(position);
-    return 0;
-}
-extern "C" int __cdecl insert_row(void *vm) {
-    Csv *p_csv = nullptr;
-    squirrel->getInstance(vm, 1, reinterpret_cast<void **>(&p_csv), nullptr);
-    if (!p_csv)
-        return squirrel->throwError(vm, "invalid instance");
-    int count = squirrel->getTop(vm) - 1;
-    if (count != 1)
-        return squirrel->throwError(vm, argumentError);
-    int position = -1;
-    squirrel->getInteger(vm, 2, &position);
-    p_csv->insertRow(position);
-    return 0;
-}
-extern "C" int __cdecl delete_cell(void *vm) {
-    Csv *p_csv = nullptr;
-    squirrel->getInstance(vm, 1, reinterpret_cast<void **>(&p_csv), nullptr);
-    if (!p_csv)
-        return squirrel->throwError(vm, "invalid instance");
-    int count = squirrel->getTop(vm) - 1;
-    if (count != 2)
-        return squirrel->throwError(vm, argumentError);
-    int x = -1;
-    squirrel->getInteger(vm, 2, &x);
-    int y = -1;
-    squirrel->getInteger(vm, 3, &y);
-    p_csv->deleteCell(x, y);
-    return 0;
-}
-extern "C" int __cdecl delete_column(void *vm) {
-    Csv *p_csv = nullptr;
-    squirrel->getInstance(vm, 1, reinterpret_cast<void **>(&p_csv), nullptr);
-    if (!p_csv)
-        return squirrel->throwError(vm, "invalid instance");
-    int count = squirrel->getTop(vm) - 1;
-    if (count != 1)
-        return squirrel->throwError(vm, argumentError);
-    int position = -1;
-    squirrel->getInteger(vm, 2, &position);
-    p_csv->deleteColumn(position);
-    return 0;
-}
-extern "C" int __cdecl delete_row(void *vm) {
-    Csv *p_csv = nullptr;
-    squirrel->getInstance(vm, 1, reinterpret_cast<void **>(&p_csv), nullptr);
-    if (!p_csv)
-        return squirrel->throwError(vm, "invalid instance");
-    int count = squirrel->getTop(vm) - 1;
-    if (count != 1)
-        return squirrel->throwError(vm, argumentError);
-    int position = -1;
-    squirrel->getInteger(vm, 2, &position);
-    p_csv->deleteRow(position);
-    return 0;
-}
+// Keep the arity-specific validation and argument order identical across the six mutations.
+#define CSV_MUTATE_ONE(callback, method) \
+    extern "C" int __cdecl callback(void *vm) { \
+        Csv *p_csv = nullptr; \
+        squirrel->getInstance(vm, 1, reinterpret_cast<void **>(&p_csv), nullptr); \
+        if (!p_csv) \
+            return squirrel->throwError(vm, "invalid instance"); \
+        int count = squirrel->getTop(vm) - 1; \
+        if (count != 1) \
+            return squirrel->throwError(vm, argumentError); \
+        int position = -1; \
+        squirrel->getInteger(vm, 2, &position); \
+        p_csv->method(position); \
+        return 0; \
+    }
+
+#define CSV_MUTATE_TWO(callback, method) \
+    extern "C" int __cdecl callback(void *vm) { \
+        Csv *p_csv = nullptr; \
+        squirrel->getInstance(vm, 1, reinterpret_cast<void **>(&p_csv), nullptr); \
+        if (!p_csv) \
+            return squirrel->throwError(vm, "invalid instance"); \
+        int count = squirrel->getTop(vm) - 1; \
+        if (count != 2) \
+            return squirrel->throwError(vm, argumentError); \
+        int x = -1; \
+        squirrel->getInteger(vm, 2, &x); \
+        int y = -1; \
+        squirrel->getInteger(vm, 3, &y); \
+        p_csv->method(x, y); \
+        return 0; \
+    }
+
+CSV_MUTATE_TWO(insert_cell, insertCell)
+CSV_MUTATE_ONE(insert_column, insertColumn)
+CSV_MUTATE_ONE(insert_row, insertRow)
+CSV_MUTATE_TWO(delete_cell, deleteCell)
+CSV_MUTATE_ONE(delete_column, deleteColumn)
+CSV_MUTATE_ONE(delete_row, deleteRow)
+#undef CSV_MUTATE_TWO
+#undef CSV_MUTATE_ONE

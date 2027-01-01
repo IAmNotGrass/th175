@@ -89,15 +89,18 @@ __declspec(selectany) extern const char xaFormat[] = "%s: %s";
 __declspec(selectany) extern const char xaReleased[] = "released.";
 __declspec(selectany) extern const char xaInvalid[] = "vspace returned invalid refcount.";
 }
+inline void releaseAndClear(Service *&service) {
+    if (service) {
+        service->release();
+        service = nullptr;
+    }
+}
 extern "C" int __stdcall avs_release_instance() {
     if (xaAc0)
         xaAc0->unregisterFirst();
     if (xaAc4)
         xaAc4->unregisterSecond();
-    if (xaAc0) {
-        xaAc0->release();
-        xaAc0 = nullptr;
-    }
+    releaseAndClear(xaAc0);
     if (xaAb4) {
         if (xaA98)
             xaA98->freeObject(xaAb4);
@@ -107,22 +110,10 @@ extern "C" int __stdcall avs_release_instance() {
                 logger->logError(xaFormat, xaModule, xaInvalid);
         }
     }
-    if (xaAac) {
-        xaAac->release();
-        xaAac = nullptr;
-    }
-    if (xaAa4) {
-        xaAa4->release();
-        xaAa4 = nullptr;
-    }
-    if (xaAa0) {
-        xaAa0->release();
-        xaAa0 = nullptr;
-    }
-    if (xaA98) {
-        xaA98->release();
-        xaA98 = nullptr;
-    }
+    releaseAndClear(xaAac);
+    releaseAndClear(xaAa4);
+    releaseAndClear(xaAa0);
+    releaseAndClear(xaA98);
     if (auto logger = xaA9c)
         logger->logInfo(xaFormat, xaModule, xaReleased);
     if (auto logger = xaA9c) {
