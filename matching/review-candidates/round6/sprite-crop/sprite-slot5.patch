@@ -1,0 +1,78 @@
+--- a/matching/composition/model.cpp
++++ b/matching/composition/model.cpp
+@@ -4202,6 +4202,54 @@
+ }
+ extern "C" void *__cdecl memcpy(void *, const void *, unsigned);
+ #pragma intrinsic(memcpy)
++int Sprite::slot5(float x, float y, float, float inputWidth, float inputHeight, float) {
++    if (!state)
++        return 0x80004005;
++    memcpy(state->corners, state->backupCorners, sizeof(state->corners));
++    state->offsetX = screenWidth * -0.5f;
++    state->offsetY = screenHeight * 0.5f;
++    x += left;
++    float cropWidth = (x + inputWidth) - x;
++    if (x < 0.0f) {
++        cropWidth += x;
++        x = 0.0f;
++    }
++    y += top;
++    float maxWidth = width;
++    float clippedWidth = cropWidth <= maxWidth ? cropWidth : maxWidth;
++    float cropHeight = (y + inputHeight) - y;
++    if (y < 0.0f) {
++        clippedWidth += y;
++        y = 0.0f;
++    }
++    if (clippedWidth <= maxWidth)
++        maxWidth = clippedWidth;
++    if (maxWidth < 0.0f)
++        maxWidth = static_cast<float>(state->width);
++    if (cropHeight < 0.0f)
++        cropHeight = static_cast<float>(state->height);
++    const float u0 = x / state->sourceWidth;
++    const float v0 = y / state->sourceHeight;
++    const float u1 = (x + maxWidth) / state->sourceWidth;
++    const float v1 = (y + cropHeight) / state->sourceHeight;
++    state->corners[0].x = 0.0f - state->centerX;
++    state->corners[0].y = 0.0f - state->centerY;
++    state->corners[0].u = u0;
++    state->corners[0].v = v0;
++    state->corners[1].x = maxWidth - state->centerX;
++    state->corners[1].y = 0.0f - state->centerY;
++    state->corners[1].u = u1;
++    state->corners[1].v = v0;
++    state->corners[2].x = maxWidth - state->centerX;
++    state->corners[2].y = -cropHeight - state->centerY;
++    state->corners[2].u = u1;
++    state->corners[2].v = v1;
++    state->corners[3].x = 0.0f - state->centerX;
++    state->corners[3].y = -cropHeight - state->centerY;
++    state->corners[3].u = u0;
++    state->corners[3].v = v1;
++    return 0;
++}
+ struct SpriteTextureService : IUnknown {
+     virtual void slot3() = 0;
+     virtual void slot4() = 0;
+--- a/matching/composition/sprite.hpp
++++ b/matching/composition/sprite.hpp
+@@ -16,7 +16,7 @@
+     struct Corner {
+         float x, y, u, v;
+     } corners[4];
+-    char reserved78[0xb8 - 0x78];
++    Corner backupCorners[4];
+     float color[4];
+     float offsetX, offsetY;
+     float centerX, centerY;
+--- a/matching/composition/support.cpp
++++ b/matching/composition/support.cpp
+@@ -298,7 +298,6 @@
+ #pragma comment(linker, "/alternatename:??0Textbox@Composition@AVS@@QAE@XZ=@probeTextboxConstructor@8")
+ 
+ int Sprite::finalize() { return 0; }
+-int Sprite::slot5(float, float, float, float, float, float) { return 0; }
+ int Sprite::initialize(void *, float, float, float, float, float, float) { return 0; }
+ 
+ // These types have translation-unit-local definitions in model.cpp and cache.cpp.

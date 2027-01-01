@@ -1,0 +1,27 @@
+--- a/matching/composition/cache.cpp
++++ b/matching/composition/cache.cpp
+@@ -611,6 +611,24 @@
+     return 0;
+ }
+ bool TimeLine::getLoop() { return loop; }
++int TimeLine::slot15(int value) {
++    int index = findFrame(value);
++    if (index < 0 || index >= frameCount())
++        return 0x80004005;
++    if (index == 0) {
++        IndexedScriptTarget reset{1};
++        static_cast<IndexedScriptTarget &>(data[0]) = reset;
++        return 0;
++    }
++    KeyframeValue *previous = nullptr;
++    KeyframeValue *current = nullptr;
++    getFrame(index - 1, &previous);
++    getFrame(index, &current);
++    previous->duration += current->duration;
++    frames.erase(frames.begin() + index);
++    data.erase(data.begin() + index);
++    return 0;
++}
+ } // namespace Composition
+ } // namespace AVS
+ 
