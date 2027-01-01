@@ -1,0 +1,11 @@
+--- a/matching/graphics_dx11/model.cpp
++++ b/matching/graphics_dx11/model.cpp
+@@ -190,6 +190,8 @@
+     return 0;
+ }
+ Buffer::~Buffer() {
++    if (!state)
++        return;
+     clearData();
+     if (state)
+         delete state;

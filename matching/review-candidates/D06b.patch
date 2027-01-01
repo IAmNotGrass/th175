@@ -1,0 +1,10 @@
+--- a/matching/graphics_dx11/model.cpp
++++ b/matching/graphics_dx11/model.cpp
+@@ -199,6 +199,7 @@
+     if (state->resource && state->size == bytes)
+         return 0;
+     clearData();
++    state->data = nullptr;
+     state->size = bytes;
+     BufferDesc desc = {};
+     desc.bind = 4;
