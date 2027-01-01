@@ -20,8 +20,8 @@ struct Script : IUnknown {
     virtual bool getEvent(void *, int) = 0;
     virtual void resetEvent(void *, int) = 0;
     virtual void reserved19() = 0;
-    virtual void goSub(void *, const char *const *) = 0;
-    virtual void goTo(void *, const char *const *) = 0;
+    virtual int goSub(void *, const char *const *) = 0;
+    virtual int goTo(void *, const char *const *) = 0;
     virtual void reserved22() = 0;
     virtual void reserved23() = 0;
     virtual void reserved24() = 0;

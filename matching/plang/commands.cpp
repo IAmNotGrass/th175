@@ -630,7 +630,7 @@ struct TextureBindings : IUnknown {
     virtual void reserved6() = 0;
     virtual void reserved7() = 0;
     virtual void reserved8() = 0;
-    virtual void bind(int, IUnknown *) = 0;
+    virtual int bind(unsigned, IUnknown *) = 0;
 };
 struct ShaderBindings : IUnknown {
     virtual void reserved3() = 0;
@@ -650,7 +650,7 @@ struct ShaderBindings : IUnknown {
     virtual void reserved17() = 0;
     virtual void reserved18() = 0;
     virtual void reserved19() = 0;
-    virtual void bind(void *) = 0;
+    virtual int bind(IUnknown *) = 0;
 };
 
 // The outline draws the eight edge and corner regions in black.
@@ -786,7 +786,7 @@ int Instance::render() {
             if (!style.background)
                 static_cast<ShaderBindings *>(service4)->bind(nullptr);
             else {
-                static_cast<ShaderBindings *>(service4)->bind(vmObject);
+                static_cast<ShaderBindings *>(service4)->bind(static_cast<IUnknown *>(vmObject));
                 IUnknown *texture = nullptr;
                 style.background->query(textureId, reinterpret_cast<void **>(&texture));
                 static_cast<TextureBindings *>(service3)->bind(1, texture);
