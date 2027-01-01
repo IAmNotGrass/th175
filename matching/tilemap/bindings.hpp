@@ -340,6 +340,8 @@ extern "C" int __cdecl createMap(Vm vm) {
     return 1;
 }
 
+// As in writeChip, the current paths assume successful argument/instance lookup and getBounds.
+// getBounds can fail without initializing the outputs; no script error contract is established here.
 extern "C" int __cdecl readChip(Vm vm) {
     const char *key;
     script->getString(vm, 2, &key);

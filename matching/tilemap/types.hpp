@@ -174,7 +174,7 @@ class ChipResource : public Composition::IResource {
     virtual int getGroup();
     // Extended chip-resource entry points, beyond the common resource slots.
     virtual int setBounds(int, int, int, int);
-    virtual int getBounds(int *, int *, int *, int *);
+    virtual int getBounds(int *, int *, int *, int *); // On failure, output words are unchanged.
     virtual int setField1(int);
     virtual int getField1();
     virtual int setField2(int);
@@ -195,12 +195,7 @@ class ChipResource : public Composition::IResource {
         return nullptr;
     }
     Chip *chip() {
-        if (index <= 65534) {
-            unsigned short n = context->lookup[index];
-            if (n != 65535)
-                return context->chips + n;
-        }
-        return nullptr;
+        return chip(index);
     }
 };
 struct MapView;
