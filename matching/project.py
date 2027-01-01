@@ -159,24 +159,27 @@ def compare(a, b):
 
 
 def main(argv=None):
-    with CONFIG.open("rb") as fh:
-        config = tomllib.load(fh)
-    spec = config["reference"]
     parser = argparse.ArgumentParser(description=__doc__)
     sub = parser.add_subparsers(dest="cmd", required=True)
     for action in ("verify", "check-exe"):
         part = sub.add_parser(action)
-        part.add_argument("--original", type=Path, default=Path(spec["path"]).expanduser())
+        part.add_argument("--original", type=Path)
         if action == "check-exe":
             part.add_argument("candidate", type=Path)
     part = sub.add_parser("inventory")
-    part.add_argument("--directory", type=Path, default=ROOT / config["snapshots"]["directory"])
+    part.add_argument("--directory", type=Path)
     part.add_argument("--prior", type=Path, help="compare a second snapshot directory")
     part = sub.add_parser("compare")
     part.add_argument("left", type=Path)
     part.add_argument("right", type=Path)
     args = parser.parse_args(argv)
+    if args.cmd != "compare":
+        with CONFIG.open("rb") as fh:
+            config = tomllib.load(fh)
+        spec = config["reference"]
     if args.cmd == "inventory":
+        if args.directory is None:
+            args.directory = ROOT / config["snapshots"]["directory"]
         names = config["snapshots"]["names"]
         if args.prior is None:
             result = inventory(args.directory, names)
@@ -188,6 +191,8 @@ def main(argv=None):
         result = dict(kind="unverified-pair", **compare(args.left.read_bytes(), args.right.read_bytes()))
         passed = result["identical"]
     else:
+        if args.original is None:
+            args.original = Path(spec["path"]).expanduser()
         data, info = reference(args.original, spec)
         if args.cmd == "verify":
             result = dict(kind="reference", steam_build=spec["steam_build"], **info)
