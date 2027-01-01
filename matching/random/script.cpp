@@ -65,6 +65,7 @@ extern "C" __declspec(noinline) int __cdecl bindScript() {
     addMethod(vm, nextName, nextCallback);
     addMethod(vm, callName, nextCallback);
     script->getObject(vm, -1, &scriptClass);
+    // This external root belongs to the owning Shared table, not the COM service reference.
     script->addRef(vm, &scriptClass);
     script->pop(vm, 1);
     addConstant(vm, standardName, 0);

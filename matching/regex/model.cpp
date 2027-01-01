@@ -98,6 +98,7 @@ struct ScriptService : IUnknown {
 };
 extern ScriptService *g_squirrel;
 extern RegexAPI *g_regex;
+// Registration establishes no native type mask; getter failures are not handled by these historical callbacks.
 int __cdecl matchCallback(Vm vm) {
     if (g_squirrel->top(vm) != 3)
         return g_squirrel->error(vm, matchError);

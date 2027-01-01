@@ -55,11 +55,13 @@ extern "C" void __cdecl sq_fn_07290(Vm *vm, Vm *thread) {
     vm->push(&value.value);
 }
 
+// Legacy placement construction does not recover null storage or free the outer block on a thrown constructor.
 extern "C" void __cdecl sq_fn_074c0(Vm *vm) {
     Shared *shared = vm->shared;
     auto storage = static_cast<unsigned char *>(sq_alloc_impl(sizeof(TableObject)));
     auto object = new (storage) TableObject(shared, 0);
     object->delegate = nullptr;
+    // The constructed temporary owns an ordinary reference until Vm::push copies the value.
     PushValue value;
     value.value.type = 0x0a000020;
     Ref *reference = object;

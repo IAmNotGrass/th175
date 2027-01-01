@@ -1673,6 +1673,7 @@ unsigned __stdcall ResourceFactory::release() {
 namespace AVS {
 namespace GraphicsDX11 {
 inline void *allocateBuffer(unsigned bytes) {
+    // The host path can return null; this counter changes before allocation succeeds.
     ++bufferAllocationCount;
     if (allocator)
         return allocator->allocate(bytes);

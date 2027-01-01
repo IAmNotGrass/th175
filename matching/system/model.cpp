@@ -589,6 +589,7 @@ extern int(__stdcall *GetWindowLongA)(unsigned, int);
 }
 namespace AVS {
 namespace System {
+// Registration establishes no VM type mask. The historical wrapper forwards the getter output regardless of status.
 int __cdecl getFileAttributesCallback(void *vm) {
     if (g_squirrel->getTop(vm) - 1 != 1)
         return g_squirrel->error(vm, attributesArgs);

@@ -145,6 +145,7 @@ void *SystemAPI::findFile(const char *path, const char *filter) {
     }
     if (service2c) {
         IndexReader *reader = nullptr;
+        // Success supplies a retained reader; cell strings are borrowed until reader release/reset.
         if (static_cast<IndexService *>(service2c)->open((indexPath(std::string(dir.c_str()))).c_str(), &reader) >= 0) {
             for (int i = 0; i < reader->count(); ++i) {
                 const char *key = reader->entry(0, i);
@@ -160,6 +161,7 @@ void *SystemAPI::findFile(const char *path, const char *filter) {
             }
             reader->release();
             if (search->files.size() >= 1) {
+                // The provider does not bound field length; callers need a name that fits this buffer.
                 strcpy(search->name, search->files[0].c_str());
                 return search;
             }

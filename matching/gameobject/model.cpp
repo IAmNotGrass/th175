@@ -1971,6 +1971,7 @@ __forceinline void getAndPopTopObject(Vm v, ScriptObject &object) {
     script->pop(v);
 }
 __forceinline void setupThread(Vm parent, Vm &v) {
+    // Success pushes a child-thread reference onto the parent stack; v is the native child pointer.
     v = script->newThread(parent, 512);
     script->setPrint(v, printScript, printScript);
     script->debugInfo(v, 1);

@@ -68,7 +68,7 @@ void __stdcall externalVelocity(float, float, float, float, float, float);
 #define LIQUID_DECLARE_BINDING(name, callback) int __cdecl callback(Vm);
 LIQUID_SCRIPT_BINDINGS(LIQUID_DECLARE_BINDING)
 #undef LIQUID_DECLARE_BINDING
-// The current return value cannot signal bind failure to the initializer.
+// No native parameter/type mask is installed; this return value cannot signal bind failure to the initializer.
 int registerScript() {
     auto vm = scriptApi()->rootVm();
 #define LIQUID_BIND_ONE(name, callback) bind(vm, LIQUID_VALUE(name), callback);
@@ -232,6 +232,7 @@ int __cdecl getStaticCountCallback(Vm vm) {
 int __cdecl setActiveAreaCallback(Vm vm) {
     if (scriptApi()->top(vm) != 5)
         return scriptApi()->error(vm, LIQUID_VALUE(activeAreaError));
+    // The numeric getter may fail without writing; an arity check alone does not establish valid input.
     float x, y, width, height;
     readFourFloatArgs(vm, x, y, width, height);
     areaX = float(int(x) + margin);
