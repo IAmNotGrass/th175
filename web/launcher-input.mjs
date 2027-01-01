@@ -69,6 +69,11 @@ export function launcherInput(sendKey, clock = globalThis) {
     if (!Number.isSafeInteger(id)) return;
     if (type === 'up') {
       if (primary?.id === id) {
+        if (Number.isFinite(x) && Number.isFinite(y)) {
+          primary.dx = x-primary.x;
+          primary.dy = y-primary.y;
+          updateDrag();
+        }
         if (!primary.moved && secondary === null) press('KeyZ');
         primary = null;
         drag.clear();

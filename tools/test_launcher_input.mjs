@@ -140,3 +140,30 @@ test('a rejected counter does not reset the last accepted action sequence',()=>{
   drain();
   assert.deepEqual(events,['+KeyC','-KeyC','+KeyC','-KeyC']);
 });
+
+test('a release without a move still classifies its final displacement',()=>{
+  const {input,events,drain}=harness();
+  input.direct({type:'down',id:7,x:.5,y:.5});
+  input.direct({type:'up',id:7,x:.85,y:.5});
+  drain();
+  assert.deepEqual(events,[]);
+});
+
+test('a short, missing or invalid final position preserves a tap',()=>{
+  for(const release of [{x:.501,y:.5},{},{x:.85},{x:.85,y:NaN}]){
+    const {input,events,drain}=harness();
+    input.direct({type:'down',id:7,x:.5,y:.5});
+    input.direct({type:'up',id:7,...release});
+    drain();
+    assert.deepEqual(events,['+KeyZ','-KeyZ']);
+  }
+});
+
+test('a prior drag that returns to the origin is never a tap',()=>{
+  const {input,events,drain}=harness();
+  input.direct({type:'down',id:7,x:.5,y:.5});
+  input.direct({type:'move',id:7,x:.85,y:.5});
+  input.direct({type:'up',id:7,x:.5,y:.5});
+  drain();
+  assert.deepEqual(events,['+ArrowRight','-ArrowRight']);
+});
