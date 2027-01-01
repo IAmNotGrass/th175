@@ -1,0 +1,34 @@
+--- a/matching/prepare_local_overlay.py
++++ b/matching/prepare_local_overlay.py
+@@ -74,6 +74,7 @@
+         parts = name.split("/")
+         p = PurePosixPath(name)
+         if (len(parts) < 2 or parts[0] != "matching" or
++                parts[1].casefold() == "review-candidates" or
+                 any(not re.fullmatch(r"[A-Za-z0-9_][A-Za-z0-9_.-]*", part) for part in parts) or
+                 p.suffix not in SOURCE_SUFFIXES):
+             raise ValueError("manifest path is not allowed")
+--- a/matching/test_prepare_local_overlay.py
++++ b/matching/test_prepare_local_overlay.py
+@@ -60,6 +60,21 @@
+         self.assertEqual(files, {a, b, c})
+         self.assertEqual((self.dest / b).read_bytes(), b"b")
+ 
++    def test_review_candidates_remain_outside_canonical_manifest(self):
++        normal = "matching/regular.cpp"
++        candidate = "matching/review-candidates/round7/sample.cpp"
++        self.put(self.public, normal, b"ordinary sample")
++        experiment = self.put(self.public, candidate, b"experiment sample")
++        self.manifest_for([(normal, b"ordinary sample"), (candidate, b"experiment sample")])
++        with self.assertRaisesRegex(ValueError, "manifest path is not allowed"):
++            self.prepare()
++        self.assertFalse(self.dest.exists())
++        self.manifest_for([(normal, b"ordinary sample")])
++        self.assertEqual(self.prepare()["verified"], 1)
++        files = {str(p.relative_to(self.dest)) for p in self.dest.rglob("*") if p.is_file()}
++        self.assertEqual(files, {normal})
++        self.assertEqual(experiment.read_bytes(), b"experiment sample")
++
+     def test_mismatched_public_rejected_without_output(self):
+         p = "matching/file.c"
+         self.put(self.local, p, b"wrong local")
