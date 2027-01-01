@@ -1,5 +1,5 @@
 {
-  "base_public_commit": "cae25522fbc80c2f26e14fc7b849d7401e3309e8",
+  "base_public_commit": "e7be50c4903e030ca26ff31595a651869e778e66",
   "files": [
     {
       "path": "matching/audio_xa2/model.cpp",
@@ -167,7 +167,11 @@
     },
     {
       "path": "matching/fileparser_sq/getindex.cpp",
-      "blob": "cea7af2309df3a804e0118f2a44b709c10c7779f"
+      "blob": "0bdf5a20d208a7f77b7753ebec2a25c3dd7b8e19"
+    },
+    {
+      "path": "matching/fileparser_sq/index_ref.hpp",
+      "blob": "e82bbcf1f57db7e0e2e2ed666395a1b111e90aa6"
     },
     {
       "path": "matching/fileparser_sq/lifetime.cpp",
@@ -203,11 +207,11 @@
     },
     {
       "path": "matching/fileparser_sq/rowget.cpp",
-      "blob": "8c26dd47e59e58fc5d6884ddc20bfac1f62199ef"
+      "blob": "2c7cab4719c6f8795afae845502bbe4306b48bdb"
     },
     {
       "path": "matching/fileparser_sq/rowlife.cpp",
-      "blob": "28e2f7c3f3daaf9c939a3d4af1143509c9af22bd"
+      "blob": "c68f56bf7a19eca824729ff3af307da2a8c8e29e"
     },
     {
       "path": "matching/fileparser_sq/rowreg.cpp",
@@ -251,7 +255,7 @@
     },
     {
       "path": "matching/gameobject/model.cpp",
-      "blob": "4807e3b7d528d13958b6fba05964c9bc51d8d66b"
+      "blob": "62109b1f9093c0c5866bcd94df72d43750cdcef5"
     },
     {
       "path": "matching/gameobject/new.cpp",
@@ -263,7 +267,7 @@
     },
     {
       "path": "matching/graphics_dx11/model.cpp",
-      "blob": "71e7392c6a36b8d8f4a99de1e7402bf1ca37c3c2"
+      "blob": "09c9186125eb3a5daa5e37f6f80eac5bd4ebe142"
     },
     {
       "path": "matching/input/bindings.hpp",
@@ -510,6 +514,10 @@
       "blob": "52a2ffa289daa3f3c5d3ae76e36652910a185621"
     },
     {
+      "path": "matching/prepare_local_overlay.py",
+      "blob": "82daf062890c4eefa1600fd8915f6a004bdb8eab"
+    },
+    {
       "path": "matching/project.py",
       "blob": "140dd2843b25a993946c500be28afcbfcf7d9449"
     },
@@ -619,7 +627,7 @@
     },
     {
       "path": "matching/source_review.py",
-      "blob": "7158a2971c8fc4caed4493adacbac6c2b9d27b33"
+      "blob": "66bf030cd129d4994494513cb8ce9ce28d82c927"
     },
     {
       "path": "matching/steam_api/linked/allocator.cpp",
@@ -750,12 +758,16 @@
       "blob": "c11bdb37a6bb892b623bd6d347c22c5a3453c778"
     },
     {
+      "path": "matching/test_prepare_local_overlay.py",
+      "blob": "85375921c58126bd23f5831c9f06894a077ade9b"
+    },
+    {
       "path": "matching/test_project.py",
       "blob": "67caabcc18993b61c8669759aee89df2ed0063a4"
     },
     {
       "path": "matching/test_source_review.py",
-      "blob": "41889dbb13389ada668becc456711e2a79bd7fee"
+      "blob": "b99eef40d34a6de3471f56caf5dc2d3816ae5ce5"
     },
     {
       "path": "matching/test_tlsprobe.py",
@@ -771,7 +783,7 @@
     },
     {
       "path": "matching/tilemap/bindings.hpp",
-      "blob": "5c3309d42b02aec437d0e324be4b45bb2fd1cd45"
+      "blob": "5c68028c4e36759928df2080c3ca2c207ee4e76c"
     },
     {
       "path": "matching/tilemap/chip.cpp",
@@ -835,7 +847,7 @@
     },
     {
       "path": "matching/vspace/bindings.hpp",
-      "blob": "040ffe903d643f247babc99c6bf4cfa76b8e8d25"
+      "blob": "71bf87562dbff318ca07a267818ef41fd2186ee1"
     },
     {
       "path": "matching/vspace/commit.hpp",
