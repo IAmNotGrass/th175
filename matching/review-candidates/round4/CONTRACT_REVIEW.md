@@ -12,7 +12,7 @@
 ## D01 / D02 / D03 / D07 / D11 / D15：注册与所有权
 
 - composition：初始化注册之外，后续初始化发布尺寸、每帧交互也可访问取得的 root；只加注册函数空值判断不足以建立完整启动/帧状态契约。失败回滚与重复初始化持有未证实。
-- fileparser_sq：初始化已有 registerBindings()<0 的失败日志；当前函数无 root 检查，宿主允许 root 为空。它调用外部 registerClass，另有 registerCsv 实现，但未证明源码身份一致；rowClass 与 indexClass 是否别名及持有/释放路径仍未证明。
+- fileparser_sq：初始化已有 registerBindings()<0 的失败日志；当前函数无 root 检查，宿主允许 root 为空。早期只看到外部 registerClass 与另一 registerCsv 实现，本轮补证已经确认两者对应，rowClass 与 indexClass 的登记身份也相同（见下文 D02 补证）；持有与释放路径仍未证明。
 - gameobject：初始化局部获取根与常量表的 Value 后弹出，每张存在大量显式 addRef；可见 teardown 没有直接配对相同计数。子 VM 创建后立即调用，尚无明确失败处理与子线程所有权证据。禁止凭直觉调整数量或关闭路径。
 - input：后续 pad 初始化/refresh/interactive 已有 root 判空，注册只检查 service；同一现有失败码是合理的独立候选，但真实 root 延后就绪时旧绑定对象是否完整、部分注册是否需要撤回仍待证据。
 - liquid：注册始终返回 0，初始化有负值日志分支；本模块精确失败码尚未证明。根生命周期及部分注册的落地政策待审。
