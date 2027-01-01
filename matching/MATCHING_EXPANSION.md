@@ -25,3 +25,12 @@
 | Liquid Particle::computeWeights | 将完全重复普通权重公式变为局部 lambda，不合并两次遍历，普通单精度模型 14641 次一致 | 默认两次 49/131/18、含待定两次 49/134/18；原已经通过的 Manager::nearby 在两份均回归，原异常节不变 | 硬门槛退回，不合入；新覆盖 0 |
 
 合成等价不能代替历史全模块验证，特别是共享优化结果会真实影响没有直接修改的已通过函数。基线源码保持原样，不接受两个候选，也不把它们计入覆盖。
+
+
+## 普通播放契约：可移植修复不等于历史重建
+
+Audio OGG::stop 的公开 XAudio2 接口声明与官方 ABI 槽位一致。官方文档说明运行中 Flush 不移除正在播放的缓冲，Stop 保留缓冲及内部播放位置；随后 Flush 才可清除旧队列。旧源先 Flush 再 Stop，却将软件位置清零。只交换两个相邻调用的备择在普通成功同步模型中 8 项断言通过，两种错误对照失败；真正音频设备的异步完成及错误返回仍不能据此保证。参见 [FlushSourceBuffers](https://learn.microsoft.com/en-us/windows/desktop/api/xaudio2/nf-xaudio2-ixaudio2sourcevoice-flushsourcebuffers) 与 [Stop](https://learn.microsoft.com/en-us/windows/win32/api/xaudio2/nf-xaudio2-ixaudio2sourcevoice-stop)。
+
+实际历史静态候选两次默认 34/45/0 全过，含待定两次 34/48/0，诊断仍退出 1，只有目标待定普通记录变化且差异扩大。**不进入历史规范，不增加任何匹配覆盖**；如日后有独立可移植播放契约再单独评估，不能借其更合理而替换未经确认的历史调用顺序。
+
+最新固定公开 C/C++/Python 清单的 220 个源/工具文件已在授权隔离环境重新逐文件核对 Git blob，全部一致。未复制或公开私有配置/报告，不以此声称全模块历史复验已经重复。
