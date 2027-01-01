@@ -1,0 +1,20 @@
+--- a/matching/audio_xa2/model.cpp
++++ b/matching/audio_xa2/model.cpp
+@@ -197,6 +197,7 @@
+     virtual int slot22(int);
+     virtual OGG *dispose(unsigned);
+     void destroy();
++    void bufferCompleted();
+     class CallBack {
+         OGG *owner;
+ 
+@@ -310,6 +311,9 @@
+     return voice != nullptr;
+ }
+ void __stdcall OGG::CallBack::streamEnd() {}
++void __stdcall OGG::CallBack::bufferEnd(void *) {
++    owner->bufferCompleted();
++}
+ class PCM {
+     volatile long references;
+     volatile long active;

@@ -1,0 +1,41 @@
+--- a/matching/composition/model.cpp
++++ b/matching/composition/model.cpp
+@@ -4632,6 +4632,38 @@
+ extern const Id resourceQueryId0 = {{0xb1a2aad9, 0x4da1ad7b, 0x736c378b, 0x3f6f70a1}};
+ extern const Id resourceQueryId1 = {{0xef900624, 0x4b268875, 0x7a85368e, 0x13c659e8}};
+ extern const Id resourceQueryId2 = {{0x6cb73157, 0x4e489387, 0x56fecfb1, 0x12a9d18e}};
++int Resource::slot14(void *out, unsigned capacity) {
++    constexpr unsigned headerSize = sizeof(unsigned) + sizeof(Id);
++    if (!state)
++        return 0x80004005;
++    if (!out)
++        return 0x80070057;
++    if (capacity < headerSize)
++        return 0x8007007a;
++    auto *bytes = static_cast<unsigned char *>(out);
++    memcpy(bytes + sizeof(unsigned), &resourceQueryId1, sizeof(Id));
++    if (capacity == headerSize) {
++        const unsigned total = headerSize + sizeof(ResourceData::Record) + strlen(state->name) + 1;
++        memcpy(bytes, &total, sizeof(total));
++        return 1;
++    }
++    auto &record = state->record;
++    record.size = sizeof(record);
++    record.version = 1;
++    const unsigned nameSize = strlen(state->name) + 1;
++    record.flags = 0;
++    record.nameSize = nameSize;
++    memcpy(bytes + headerSize, &record, sizeof(record));
++    const char *source = state->name;
++    char *destination = reinterpret_cast<char *>(bytes + headerSize + sizeof(record));
++    char ch;
++    do {
++        ch = *source++;
++        *destination = ch;
++        ++destination;
++    } while (ch);
++    return 0;
++}
+ int Resource::slot5(float x, float y, float, float width, float height, float) {
+     if (!state)
+         return 0x80004005;
