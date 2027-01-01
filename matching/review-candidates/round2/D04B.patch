@@ -1,0 +1,37 @@
+--- a/matching/gameobject/model.cpp
++++ b/matching/gameobject/model.cpp
+@@ -797,5 +797,5 @@
+ // Test the parent again after unlinking. Calls made while fixing a broken
+-// link can change the cursor. Preserve the two traversal values at each step.
++// link can change the cursor. Keep the second parent check; the traversal has one cursor.
+ int GameObjectAPI::detach(Node *node) {
+     if (!node)
+         return 0x80070057;
+@@ -818,21 +818,17 @@
+     }
+     if (cursor == node) {
+         if (node->parent) {
+-            struct Step {
+-                Node *current;
+-                Node *parent;
+-            };
+-            auto step = Step{node->parent, node->parent};
++            Node *step = node->parent;
+             Node *last = nullptr;
+             do {
+                 step = [&]() {
+-                    cursor = step.current;
+-                    auto previous = step.parent;
+-                    auto p = step.current->parent;
++                    cursor = step;
++                    auto previous = step;
++                    auto p = step->parent;
+                     last = previous;
+-                    return Step{p, p};
++                    return p;
+                 }();
+-            } while (step.current);
++            } while (step);
+             while (last) {
+                 auto next = last->next;
+                 last = next;

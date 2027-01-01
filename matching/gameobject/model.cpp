@@ -825,13 +825,11 @@ int GameObjectAPI::detach(Node *node) {
             auto step = Step{node->parent, node->parent};
             Node *last = nullptr;
             do {
-                step = [&]() {
-                    cursor = step.current;
-                    auto previous = step.parent;
-                    auto p = step.current->parent;
-                    last = previous;
-                    return Step{p, p};
-                }();
+                cursor = step.current;
+                auto previous = step.parent;
+                auto p = step.current->parent;
+                last = previous;
+                step = Step{p, p};
             } while (step.current);
             while (last) {
                 auto next = last->next;

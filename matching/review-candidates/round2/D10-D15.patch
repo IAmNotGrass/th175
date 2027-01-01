@@ -1,0 +1,171 @@
+--- a/matching/lang_squirrel3.1/push.cpp
++++ b/matching/lang_squirrel3.1/push.cpp
+@@ -1,5 +1,7 @@
+ #include "class_object.hpp"
+ 
++// This model has no matching placement delete. Allocation failure and constructor
++// exception ownership depend on external implementations and remain unverified.
+ inline void *operator new(unsigned, unsigned char *storage) {
+     return storage;
+ }
+@@ -11,9 +13,11 @@
+ struct PushValue {
+     Value value;
+     __forceinline ~PushValue() {
+-        if ((value.type & 0x08000000) && value.payloadAs<Ref *>() &&
+-                --value.payloadAs<Ref *>()->references == 0)
+-            value.payloadAs<Ref *>()->release();
++        if (!(value.type & 0x08000000))
++            return;
++        Ref *reference = value.payloadAs<Ref *>();
++        if (reference && --reference->references == 0)
++            reference->release();
+     }
+ };
+ 
+--- a/matching/random/script.cpp
++++ b/matching/random/script.cpp
+@@ -45,6 +45,8 @@
+     return 1;
+ }
+ 
++// Both helpers ignore host registration status. Failure stack discipline has
++// not been established for this model; do not assume the success-path pops suffice.
+ static void addMethod(Vm vm, const char* name, Callback method) {
+     script->pushString(vm, name, -1);
+     script->closure(vm, method, 0);
+@@ -68,6 +70,8 @@
+     addMethod(vm, seedName, seedCallback);
+     addMethod(vm, nextName, nextCallback);
+     addMethod(vm, callName, nextCallback);
++    // Retain the class handle across the following VM stack pop. The matching
++    // handle release, repeated binding, and host teardown ownership remain unverified.
+     script->getObject(vm, -1, &scriptClass);
+     script->addRef(vm, &scriptClass);
+     script->pop(vm, 1);
+--- a/matching/random/linked/script.cpp
++++ b/matching/random/linked/script.cpp
+@@ -48,6 +48,8 @@
+     return 1;
+ }
+ 
++// Both helpers ignore host registration status. Failure stack discipline has
++// not been established for this model; do not assume the success-path pops suffice.
+ static void addMethod(Vm vm, const char* name, Callback method) {
+     script->pushString(vm, name, -1);
+     script->closure(vm, method, 0);
+@@ -71,6 +73,8 @@
+     addMethod(vm, labels.seedName, seedCallback);
+     addMethod(vm, labels.nextName, nextCallback);
+     addMethod(vm, labels.callName, nextCallback);
++    // Retain the class handle across the following VM stack pop. The matching
++    // handle release, repeated binding, and host teardown ownership remain unverified.
+     script->getObject(vm, -1, &services.scriptClass);
+     script->addRef(vm, &services.scriptClass);
+     script->pop(vm, 1);
+--- /dev/null
++++ b/matching/tests/synthetic_ownership_contracts.cpp
+@@ -0,0 +1,103 @@
++// Synthetic C++ ownership witnesses; no game code, assets or runtime involved.
++#include <cassert>
++#include <cstddef>
++#include <cstdlib>
++#include <vector>
++
++struct Ref {
++    int references;
++    int releases = 0;
++    void release() { ++releases; }
++};
++
++// Model the old/new source's single decode readability refactor for valid references.
++void repeated_decode(bool reference_tag, Ref* pointer) {
++    if (reference_tag && pointer && --pointer->references == 0)
++        pointer->release();
++}
++void one_decode(bool reference_tag, Ref* pointer) {
++    if (!reference_tag) return;
++    Ref* reference = pointer;
++    if (reference && --reference->references == 0)
++        reference->release();
++}
++
++struct Pool {
++    int live = 0;
++    void* acquire() {
++        void* block = std::malloc(32);
++        assert(block);
++        ++live;
++        return block;
++    }
++    void dispose(void* block) {
++        std::free(block);
++        --live;
++    }
++};
++struct ExternalStorage { void* address; };
++void* operator new(std::size_t, ExternalStorage supplied) { return supplied.address; }
++// Deliberately no matching placement delete for this synthetic witness.
++struct ConstructionFails { ConstructionFails() { throw 17; } };
++
++struct SyntheticVM {
++    std::vector<int> stack;
++    int explicit_refs[3] = {};
++    int held_class = 0;
++    void capture(int id) {
++        stack.push_back(id);
++        // Borrowed stack value copied to the caller, then explicitly retained.
++        held_class = stack.back();
++        ++explicit_refs[held_class];
++        stack.pop_back();
++    }
++    void release_current() { --explicit_refs[held_class]; held_class = 0; }
++    bool assign(bool succeeds) {
++        if (!succeeds) return false;  // this mock leaves operands on failure.
++        stack.pop_back();
++        stack.pop_back();
++        return true;
++    }
++};
++
++int main() {
++    for (bool tagged : {false, true}) {
++        repeated_decode(tagged, nullptr);
++        one_decode(tagged, nullptr);
++        for (int count : {1, 2, 9}) {
++            Ref old{count}, candidate{count};
++            repeated_decode(tagged, &old);
++            one_decode(tagged, &candidate);
++            assert(old.references == candidate.references && old.releases == candidate.releases);
++        }
++    }
++
++    Pool pool;
++    void* storage = pool.acquire();
++    try {
++        (void)new (ExternalStorage{storage}) ConstructionFails;
++        assert(false);
++    } catch (int error) {
++        assert(error == 17);
++    }
++    assert(pool.live == 1);  // absent matching delete/guard, caller still owns storage.
++    pool.dispose(storage);  // explicit fixture cleanup, no leak in this test process.
++    assert(pool.live == 0);
++
++    SyntheticVM vm;
++    vm.capture(1);
++    vm.capture(2);
++    assert(vm.explicit_refs[1] == 1 && vm.explicit_refs[2] == 1);
++    vm.release_current();
++    assert(vm.explicit_refs[1] == 1 && vm.explicit_refs[2] == 0);
++    --vm.explicit_refs[1];  // explicit fixture cleanup.
++
++    vm.stack = {1, 2, 3};
++    assert(vm.assign(true));
++    vm.stack.pop_back();
++    assert(vm.stack.empty());
++    vm.stack = {1, 2, 3};
++    assert(!vm.assign(false));
++    vm.stack.pop_back();  // a success-path pop does not restore this mock failure stack.
++    assert(vm.stack.size() == 2);
++}

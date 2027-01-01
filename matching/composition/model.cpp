@@ -2534,6 +2534,12 @@ __forceinline void bindCallback(void *vm, const char *name, int(__cdecl *functio
     squirrel->closure(vm, function, 0);
     squirrel->newSlot(vm, -3, 0);
 }
+// Keep the existing class-capture sequence; failure handling is still under review.
+__forceinline void captureClassAndPop(void *vm, ScriptObject &handle) {
+    squirrel->getObject(vm, -1, &handle);
+    squirrel->addRef(vm, &handle);
+    squirrel->pop(vm, 1);
+}
 __forceinline void bindConstant(void *vm, const char *name, int value) {
     squirrel->pushConstants(vm);
     squirrel->pushString(vm, name, -1);
@@ -2573,9 +2579,7 @@ __declspec(noinline) int __cdecl initializeCompositionScripts() {
     bindCallback(vm, registration_step_3a3f4, rippleCallback);
     bindCallback(vm, registration_is_ready_3a3fc, method1a5e0);
     squirrel->setTypeTag(vm, -1, spriteType = reinterpret_cast<int>(&spriteType));
-    squirrel->getObject(vm, -1, &dotClass);
-    squirrel->addRef(vm, &dotClass);
-    squirrel->pop(vm, 1);
+    captureClassAndPop(vm, dotClass);
     squirrel->newClass(vm, 0);
     bindCallback(vm, registration_get_3a130, method19a40);
     bindCallback(vm, registration_seek_3a138, method19d60);
@@ -2586,9 +2590,7 @@ __declspec(noinline) int __cdecl initializeCompositionScripts() {
     squirrel->pushNull(vm);
     squirrel->newSlot(vm, -3, 0);
     squirrel->setTypeTag(vm, -1, framePointerTag = reinterpret_cast<int>(&spriteType));
-    squirrel->getObject(vm, -1, &framePointerClass);
-    squirrel->addRef(vm, &framePointerClass);
-    squirrel->pop(vm, 1);
+    captureClassAndPop(vm, framePointerClass);
     squirrel->newClass(vm, 0);
     bindCallback(vm, registration_get_3a288, method1a0f0);
     bindCallback(vm, registration_dump_params_3a290, method1a210);
@@ -2596,9 +2598,7 @@ __declspec(noinline) int __cdecl initializeCompositionScripts() {
     squirrel->pushNull(vm);
     squirrel->newSlot(vm, -3, 0);
     squirrel->setTypeTag(vm, -1, animationTag = reinterpret_cast<int>(&spriteType));
-    squirrel->getObject(vm, -1, &animationClass);
-    squirrel->addRef(vm, &animationClass);
-    squirrel->pop(vm, 1);
+    captureClassAndPop(vm, animationClass);
     squirrel->newClass(vm, 0);
     bindCallback(vm, registration_get_3a01c, method19560);
     bindCallback(vm, registration_set_3a024, method197d0);
@@ -2607,31 +2607,23 @@ __declspec(noinline) int __cdecl initializeCompositionScripts() {
     bindCallback(vm, registration_remove_3a038, method198b0);
     bindCallback(vm, registration_get_frame_3a040, method19900);
     bindCallback(vm, registration_save_3a04c, method199a0);
-    squirrel->getObject(vm, -1, &keyframeClass);
-    squirrel->addRef(vm, &keyframeClass);
-    squirrel->pop(vm, 1);
+    captureClassAndPop(vm, keyframeClass);
     squirrel->newClass(vm, 0);
     bindCallback(vm, registration_get_39f80, method19180);
     bindCallback(vm, registration_set_39f88, method19350);
     squirrel->pushString(vm, registration_collision_39f90, -1);
     squirrel->pushNull(vm);
     squirrel->newSlot(vm, -3, 0);
-    squirrel->getObject(vm, -1, &object44Class);
-    squirrel->addRef(vm, &object44Class);
-    squirrel->pop(vm, 1);
+    captureClassAndPop(vm, object44Class);
     squirrel->newClass(vm, 0);
     bindCallback(vm, registration_get_39f00, method18f60);
     bindCallback(vm, registration_set_39f08, method190f0);
     bindCallback(vm, registration_len_39f10, method19110);
-    squirrel->getObject(vm, -1, &object3cClass);
-    squirrel->addRef(vm, &object3cClass);
-    squirrel->pop(vm, 1);
+    captureClassAndPop(vm, object3cClass);
     squirrel->newClass(vm, 0);
     bindCallback(vm, registration_get_39e80, method189a0);
     bindCallback(vm, registration_set_39e88, method18bf0);
-    squirrel->getObject(vm, -1, &object34Class);
-    squirrel->addRef(vm, &object34Class);
-    squirrel->pop(vm, 1);
+    captureClassAndPop(vm, object34Class);
     squirrel->newClass(vm, 0);
     bindCallback(vm, registration_get_3a43c, method1a640);
     bindCallback(vm, registration_set_3a444, method1ace0);
@@ -2640,25 +2632,19 @@ __declspec(noinline) int __cdecl initializeCompositionScripts() {
     bindCallback(vm, registration_step_3a460, rippleCallback);
     bindCallback(vm, registration_set_characteroffset_3a468, method1b4a0);
     squirrel->setTypeTag(vm, -1, textboxTag = reinterpret_cast<int>(&spriteType));
-    squirrel->getObject(vm, -1, &textboxClass);
-    squirrel->addRef(vm, &textboxClass);
-    squirrel->pop(vm, 1);
+    captureClassAndPop(vm, textboxClass);
     squirrel->newClass(vm, 0);
     bindCallback(vm, registration_clearconst_3a308, method1a280);
     bindCallback(vm, registration_clear_const_3a314, method1a280);
     bindCallback(vm, registration_pushconst_3a320, method1a2f0);
     bindCallback(vm, registration_push_const_3a32c, method1a2f0);
     squirrel->setTypeTag(vm, -1, pixelTag = reinterpret_cast<int>(&pixelTag));
-    squirrel->getObject(vm, -1, &pixelClass);
-    squirrel->addRef(vm, &pixelClass);
-    squirrel->pop(vm, 1);
+    captureClassAndPop(vm, pixelClass);
     squirrel->newClass(vm, 0);
     bindCallback(vm, registration_get_3a238, method19f60);
     bindCallback(vm, registration_set_3a240, method1a080);
     bindCallback(vm, registration_len_3a248, method1a0a0);
-    squirrel->getObject(vm, -1, &resourceClass);
-    squirrel->addRef(vm, &resourceClass);
-    squirrel->pop(vm, 1);
+    captureClassAndPop(vm, resourceClass);
     bindConstant(vm, registration_BLEND_NORMAL_38f70, 0);
     bindConstant(vm, registration_BLEND_ALPHA_38f80, 1);
     bindConstant(vm, registration_BLEND_ADD_38f8c, 2);
@@ -3375,9 +3361,7 @@ __declspec(noinline) int __cdecl bindClasses(void *vm) {
     bindCallback(vm, canvas_default_blend_39900, canvasMethod188e0);
     bindCallback(vm, canvas_set_clear_method_39910, canvasMethod18620);
     squirrel->setTypeTag(vm, -1, canvasTag = reinterpret_cast<int>(&canvasTag));
-    squirrel->getObject(vm, -1, &canvasClass);
-    squirrel->addRef(vm, &canvasClass);
-    squirrel->pop(vm, 1);
+    captureClassAndPop(vm, canvasClass);
     return 0;
 }
 
