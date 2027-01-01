@@ -1,0 +1,68 @@
+--- a/matching/vspace/model.cpp
++++ b/matching/vspace/model.cpp
+@@ -831,3 +831,52 @@
+ bool __fastcall circlePolygon(GeometryState *, GeometryState *);
+-bool __fastcall boxPolygon(GeometryState *, GeometryState *);
++__declspec(noinline) bool __fastcall boxPolygon(GeometryState *box, GeometryState *polygon) {
++    const auto &u = box->geometry;
++    const auto &v = polygon->geometry;
++    if (u.right < v.left || u.left > v.right ||
++        u.bottom < v.top || u.top > v.bottom)
++        return false;
++
++    for (int i = 0; i < 4; ++i) {
++        if (v.x[i] >= u.x[0] && v.x[i] <= u.x[2] &&
++            v.y[i] >= u.y[0] && v.y[i] <= u.y[2])
++            return true;
++    }
++
++    const double x3 = v.x[3], y3 = v.y[3];
++    for (int i = 0; i < 4; ++i) {
++        const double x = u.x[i], y = u.y[i];
++        const double x0 = v.x[0], y0 = v.y[0];
++        const double x1 = v.x[1], y1 = v.y[1];
++        const double x2 = v.x[2], y2 = v.y[2];
++        double normalY = -(x1 - x0);
++        double projection = normalY * (y - y0);
++        double normalX = y1 - y0;
++        projection += normalX * (x - x0);
++        int inside = projection <= 0.0;
++
++        normalY = -(x2 - x1);
++        projection = normalY * (y - y1);
++        normalX = y2 - y1;
++        projection += normalX * (x - x1);
++        if (projection <= 0.0)
++            ++inside;
++
++        normalY = -(x3 - x2);
++        projection = normalY * (y - y2);
++        normalX = y3 - y2;
++        projection += normalX * (x - x2);
++        if (projection <= 0.0)
++            ++inside;
++
++        normalY = -(x0 - x3);
++        projection = normalY * (y - y3);
++        normalX = y0 - y3;
++        projection += normalX * (x - x3);
++        if (projection <= 0.0)
++            ++inside;
++        if (inside == 4)
++            return true;
++    }
++    return false;
++}
+ bool __fastcall polygonPolygon(GeometryState *, GeometryState *);
+--- a/matching/avs_link_support.cpp
++++ b/matching/avs_link_support.cpp
+@@ -378,9 +378,6 @@
+ bool __fastcall circlePolygon(GeometryState *, GeometryState *) {
+     return false;
+ }
+-bool __fastcall boxPolygon(GeometryState *, GeometryState *) {
+-    return false;
+-}
+ bool __fastcall polygonPolygon(GeometryState *, GeometryState *) {
+     return false;
+ }

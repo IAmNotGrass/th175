@@ -1,0 +1,51 @@
+--- a/matching/vspace/model.cpp
++++ b/matching/vspace/model.cpp
+@@ -831,3 +831,35 @@
+ bool __fastcall circlePolygon(GeometryState *, GeometryState *);
+-bool __fastcall boxPolygon(GeometryState *, GeometryState *);
++__declspec(noinline) bool __fastcall boxPolygon(GeometryState *box, GeometryState *polygon) {
++    const auto &u = box->geometry;
++    const auto &v = polygon->geometry;
++    if (u.right < v.left || u.left > v.right ||
++        u.bottom < v.top || u.top > v.bottom)
++        return false;
++
++    for (int i = 0; i < 4; ++i) {
++        if (v.x[i] >= u.x[0] && v.x[i] <= u.x[2] &&
++            v.y[i] >= u.y[0] && v.y[i] <= u.y[2])
++            return true;
++    }
++
++    const double x3 = v.x[3], y3 = v.y[3];
++    for (int i = 0; i < 4; ++i) {
++        const double x = u.x[i], y = u.y[i];
++        const double x0 = v.x[0], y0 = v.y[0];
++        const double x1 = v.x[1], y1 = v.y[1];
++        const double x2 = v.x[2], y2 = v.y[2];
++        int inside = 0;
++        if (-(x1 - x0) * (y - y0) + (y1 - y0) * (x - x0) <= 0.0)
++            ++inside;
++        if (-(x2 - x1) * (y - y1) + (y2 - y1) * (x - x1) <= 0.0)
++            ++inside;
++        if (-(x3 - x2) * (y - y2) + (y3 - y2) * (x - x2) <= 0.0)
++            ++inside;
++        if (-(x0 - x3) * (y - y3) + (y0 - y3) * (x - x3) <= 0.0)
++            ++inside;
++        if (inside == 4)
++            return true;
++    }
++    return false;
++}
+ bool __fastcall polygonPolygon(GeometryState *, GeometryState *);
+--- a/matching/avs_link_support.cpp
++++ b/matching/avs_link_support.cpp
+@@ -378,9 +378,6 @@
+ bool __fastcall circlePolygon(GeometryState *, GeometryState *) {
+     return false;
+ }
+-bool __fastcall boxPolygon(GeometryState *, GeometryState *) {
+-    return false;
+-}
+ bool __fastcall polygonPolygon(GeometryState *, GeometryState *) {
+     return false;
+ }
