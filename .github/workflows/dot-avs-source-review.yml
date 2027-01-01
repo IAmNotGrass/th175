@@ -1,0 +1,24 @@
+name: AVS source review (synthetic)
+on:
+  push:
+    branches: ["dot/avs-workflow-20270101"]
+    paths:
+      - "matching/source_review.py"
+      - "matching/test_source_review.py"
+      - "matching/project.py"
+      - "matching/test_project.py"
+      - ".github/workflows/dot-avs-source-review.yml"
+permissions:
+  contents: read
+jobs:
+  tooling:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - name: Source evidence validation (synthetic fixtures)
+        run: python3 -IB -m unittest discover -s matching -p test_source_review.py -v
+      - name: Generic project comparison (synthetic fixtures)
+        run: python3 -IB -m unittest discover -s matching -p test_project.py -v
