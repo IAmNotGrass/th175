@@ -1,0 +1,14 @@
+--- a/matching/liquid/bindings.hpp
++++ b/matching/liquid/bindings.hpp
+@@ -294,11 +294,7 @@
+                 if (dy > halfA * halfA)
+                     continue;
+             } else {
+-#if defined(_MSC_VER) && !defined(__clang__)
+-                column = _mm_cvtss_f32(_mm_cvtepi32_ps(_mm_cvtsi32_si128(j)));
+-#else
+                 column = float(j);
+-#endif
+             }
+             if (sampleGrid(column, gridY))
+                 goto hit;

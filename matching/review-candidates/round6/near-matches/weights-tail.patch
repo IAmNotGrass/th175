@@ -1,0 +1,13 @@
+--- a/matching/liquid/model.cpp
++++ b/matching/liquid/model.cpp
+@@ -784,8 +784,9 @@
+         weights.append(p, weight);
+         state4c += weight;
+     }
+-    state50 = (total - 1.4f) * -0.033f * 20.f * 1.4f / (pressureScale * pressureScale * 1.4f * 2.f * 1.5f);
++    const float pressure = (total - 1.4f) * -0.033f * 20.f * 1.4f / (pressureScale * pressureScale * 1.4f * 2.f * 1.5f);
+     state48 = total < 1.4f * 1.4f;
++    state50 = pressure;
+     if (state48)
+         value30 = 0.f;
+ }

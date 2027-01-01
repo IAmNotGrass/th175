@@ -1,0 +1,13 @@
+--- a/matching/liquid/model.cpp
++++ b/matching/liquid/model.cpp
+@@ -779,8 +779,9 @@
+         float dx = origin.x - p->origin.x;
+         float dy = origin.y - p->origin.y;
+         float distance = fastRoot(dx * dx + dy * dy);
++        const float radius = interactionRadius;
+         float weight =
+-            0.f != distance && distance < interactionRadius ? interactionRadius / distance - 1.f : 0.f;
++            0.f != distance && distance < radius ? radius / distance - 1.f : 0.f;
+         weights.append(p, weight);
+         state4c += weight;
+     }

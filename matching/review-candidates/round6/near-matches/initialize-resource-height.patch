@@ -1,0 +1,26 @@
+--- a/matching/composition/model.cpp
++++ b/matching/composition/model.cpp
+@@ -4805,7 +4805,8 @@
+     state->source = source;
+     source->retain();
+     state->originalWidth = state->width = source->width();
+-    state->originalHeight = state->height = source->height();
++    const int height = source->height();
++    state->originalHeight = state->height = height;
+     state->vertices[0].x = 0;
+     state->vertices[0].y = 0;
+     state->vertices[0].u = 0;
+@@ -4815,11 +4816,11 @@
+     state->vertices[1].u = 1;
+     state->vertices[1].v = 0;
+     state->vertices[2].x = static_cast<float>(state->width);
+-    state->vertices[2].y = -static_cast<float>(state->height);
++    state->vertices[2].y = -static_cast<float>(height);
+     state->vertices[2].u = 1;
+     state->vertices[2].v = 1;
+     state->vertices[3].x = 0;
+-    state->vertices[3].y = -static_cast<float>(state->height);
++    state->vertices[3].y = -static_cast<float>(height);
+     state->vertices[3].u = 0;
+     state->vertices[3].v = 1;
+     resource->finalize();
