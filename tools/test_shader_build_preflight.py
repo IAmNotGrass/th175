@@ -80,5 +80,37 @@ class BuildEnvironmentTests(unittest.TestCase):
         self.assertFalse(self.project.exists())
 
 
+    def test_selected_sdk_directories_are_stable_and_distinct(self):
+        first = shaders.tool_build_directory(self.project, self.sdk)
+        other = self.base / 'other' / self.sdk.name
+        second = shaders.tool_build_directory(self.project, other)
+        self.assertEqual(first, shaders.tool_build_directory(self.project, self.sdk))
+        self.assertEqual(first.parent, self.project / 'work/web-shader-build')
+        self.assertEqual(second.parent, first.parent)
+        self.assertNotEqual(first, second)
+        self.assertRegex(first.name, r'^[0-9a-f]{64}$')
+        self.assertFalse(self.project.exists())
+        self.assertFalse(self.sdk.exists())
+        self.assertFalse(other.exists())
+
+    def test_relative_sdk_directory_includes_selection_context(self):
+        a, b = self.base / 'cwd-a', self.base / 'cwd-b'
+        a.mkdir(); b.mkdir()
+        previous = Path.cwd()
+        try:
+            os.chdir(a)
+            relative = Path('sdk with spaces')
+            first = shaders.tool_build_directory(self.project, relative)
+            absolute = shaders.tool_build_directory(self.project, a / relative)
+            self.assertNotEqual(first, absolute)
+            os.chdir(b)
+            second = shaders.tool_build_directory(self.project, relative)
+            self.assertNotEqual(first, second)
+            self.assertEqual(first.parent, second.parent)
+        finally:
+            os.chdir(previous)
+        self.assertFalse(self.project.exists())
+
+
 if __name__ == '__main__':
     unittest.main()
