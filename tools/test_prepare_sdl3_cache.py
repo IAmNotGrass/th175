@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 """Offline cache identity checks using self-authored ordinary text only."""
+import os
 from pathlib import Path
 import tempfile
 import unittest
@@ -23,7 +24,7 @@ def snapshot(root):
     result = {}
     for path in [root, *sorted(root.rglob('*'))]:
         info = path.lstat()
-        value = str(path.readlink()) if path.is_symlink() else (
+        value = os.readlink(path) if path.is_symlink() else (
             path.read_bytes() if path.is_file() else None)
         result[path.relative_to(root).as_posix()] = (
             info.st_ino, info.st_mode, info.st_mtime_ns, value)
@@ -106,6 +107,32 @@ class CacheTests(unittest.TestCase):
             link.symlink_to('../../outside.txt')
         self.check_drift(change, 'files/current')
         self.assertEqual(outside.read_text(), 'untouched')
+
+    @unittest.skipUnless(os.name == 'posix', 'requires POSIX literal symlink targets')
+    def test_literal_directory_link_target(self):
+        def extract(archive, root):
+            fake_extract(archive, root)
+            if archive.name == 'first.txt':
+                (root / 'files/a').mkdir()
+                os.symlink('a', root / 'files/alias', target_is_directory=True)
+        self.prepare(extract)
+        before = snapshot(self.root)
+        self.assertEqual(self.prepare(extract), self.root)
+        self.assertEqual(snapshot(self.root), before)
+        alias = self.root / 'files/alias'
+        self.assertEqual(os.readlink(alias), 'a')
+        for replacement in ('./a', 'a/'):
+            with self.subTest(replacement=replacement):
+                alias.unlink()
+                os.symlink(replacement, alias, target_is_directory=True)
+                self.assertEqual(os.readlink(alias), replacement)
+                before = snapshot(self.root)
+                archives = [a.read_bytes() for a in self.archives]
+                with self.assertRaisesRegex(ValueError, 'files/alias'):
+                    self.prepare(extract)
+                self.assertEqual(snapshot(self.root), before)
+                self.assertEqual([a.read_bytes() for a in self.archives], archives)
+                self.assert_no_staging()
 
     def test_root_symlinks_and_non_directory(self):
         for target in (self.parent, self.parent / 'uncreated'):

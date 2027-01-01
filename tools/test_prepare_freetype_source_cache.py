@@ -2,6 +2,7 @@
 """Offline FreeType source-cache tests with self-authored text archives only."""
 import hashlib
 import io
+import os
 from pathlib import Path
 import tarfile
 import tempfile
@@ -30,7 +31,7 @@ class SourceCacheTests(unittest.TestCase):
         network_patch.start()
         self.addCleanup(network_patch.stop)
 
-    def make_archive(self, files=None):
+    def make_archive(self, files=None, *, with_link=False):
         if files is None:
             files = self.files
         with tarfile.open(self.archive, 'w:xz') as archive:
@@ -39,6 +40,15 @@ class SourceCacheTests(unittest.TestCase):
                 member.size = len(data)
                 member.mode = 0o644
                 archive.addfile(member, io.BytesIO(data))
+            if with_link:
+                directory = tarfile.TarInfo(f'{self.root.name}/a')
+                directory.type = tarfile.DIRTYPE
+                directory.mode = 0o755
+                archive.addfile(directory)
+                alias = tarfile.TarInfo(f'{self.root.name}/alias')
+                alias.type = tarfile.SYMTYPE
+                alias.linkname = 'a'
+                archive.addfile(alias)
 
     def prepare(self, digest=None):
         if digest is None:
@@ -50,7 +60,7 @@ class SourceCacheTests(unittest.TestCase):
         result = {}
         for path in [self.root, *sorted(self.root.rglob('*'))]:
             info = path.lstat()
-            value = str(path.readlink()) if path.is_symlink() else (
+            value = os.readlink(path) if path.is_symlink() else (
                 path.read_bytes() if path.is_file() else None)
             result[path.relative_to(self.root).as_posix()] = (
                 info.st_ino, info.st_mode, info.st_mtime_ns, value)
@@ -104,6 +114,28 @@ class SourceCacheTests(unittest.TestCase):
             path.symlink_to('../../outside.txt')
         self.drift(change, 'differs from pinned archive.*src/example.c')
         self.assertEqual(outside.read_text(), 'untouched')
+
+    @unittest.skipUnless(os.name == 'posix', 'requires POSIX literal symlink targets')
+    def test_literal_directory_link_target(self):
+        self.make_archive(with_link=True)
+        self.assertEqual(self.prepare(), self.root)
+        alias = self.root / 'alias'
+        self.assertEqual(os.readlink(alias), 'a')
+        before = self.snapshot()
+        self.assertEqual(self.prepare(), self.root)
+        self.assertEqual(self.snapshot(), before)
+        for replacement in ('./a', 'a/'):
+            with self.subTest(replacement=replacement):
+                alias.unlink()
+                os.symlink(replacement, alias, target_is_directory=True)
+                self.assertEqual(os.readlink(alias), replacement)
+                before = self.snapshot()
+                archive_bytes = self.archive.read_bytes()
+                with self.assertRaisesRegex(ValueError, 'differs from pinned archive.*alias'):
+                    self.prepare()
+                self.assertEqual(self.snapshot(), before)
+                self.assertEqual(self.archive.read_bytes(), archive_bytes)
+                self.assert_no_staging()
 
     def test_invalid_root(self):
         self.root.write_text('ordinary text')

@@ -2,6 +2,7 @@
 """Offline regression for GIFLIB source caching, using only a synthetic tar."""
 import hashlib
 import io
+import os
 from pathlib import Path
 import tarfile
 import tempfile
@@ -51,6 +52,53 @@ class GiflibSourceCacheTest(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, 'differs from pinned archive.*dgif_lib.c'):
             prepare_giflib.prepare(self.vendor)
         self.assertFalse(source.exists())
+
+    @unittest.skipUnless(os.name == 'posix', 'requires POSIX literal symlink targets')
+    def test_literal_directory_link_target(self):
+        vendor = self.vendor / 'raw-link-fixture'
+        vendor.mkdir()
+        archive_path = vendor / f'{self.root}.tar.gz'
+        with tarfile.open(archive_path, 'w:gz') as archive:
+            data = b'fixture header'
+            header = tarfile.TarInfo(f'{self.root}/gif_lib.h')
+            header.size = len(data)
+            archive.addfile(header, io.BytesIO(data))
+            directory = tarfile.TarInfo(f'{self.root}/a')
+            directory.type = tarfile.DIRTYPE
+            directory.mode = 0o755
+            archive.addfile(directory)
+            alias = tarfile.TarInfo(f'{self.root}/alias')
+            alias.type = tarfile.SYMTYPE
+            alias.linkname = 'a'
+            archive.addfile(alias)
+        archive_bytes = archive_path.read_bytes()
+        def snapshot(source):
+            result = {}
+            for path in [source, *sorted(source.rglob('*'))]:
+                info = path.lstat()
+                value = os.readlink(path) if path.is_symlink() else (
+                    path.read_bytes() if path.is_file() else None)
+                result[path.relative_to(source).as_posix()] = (
+                    info.st_ino, info.st_mode, info.st_mtime_ns, value)
+            return result
+        with patch.object(prepare_giflib, 'SHA256', hashlib.sha256(archive_bytes).hexdigest()):
+            source = prepare_giflib.prepare(vendor)
+            alias = source / 'alias'
+            self.assertEqual(os.readlink(alias), 'a')
+            before = snapshot(source)
+            self.assertEqual(prepare_giflib.prepare(vendor), source)
+            self.assertEqual(snapshot(source), before)
+            for replacement in ('./a', 'a/'):
+                with self.subTest(replacement=replacement):
+                    alias.unlink()
+                    os.symlink(replacement, alias, target_is_directory=True)
+                    self.assertEqual(os.readlink(alias), replacement)
+                    before = snapshot(source)
+                    with self.assertRaisesRegex(ValueError, 'differs from pinned archive.*alias'):
+                        prepare_giflib.prepare(vendor)
+                    self.assertEqual(snapshot(source), before)
+                    self.assertEqual(archive_path.read_bytes(), archive_bytes)
+                    self.assertEqual(list(vendor.glob('giflib-reference-*')), [])
 
     def test_added_file_is_not_removed(self):
         extra = self.source / 'local-notes.txt'

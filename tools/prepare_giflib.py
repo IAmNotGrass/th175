@@ -2,6 +2,7 @@
 """Fetch pinned upstream GIFLIB source into work/vendor, with no system installation."""
 import argparse
 import hashlib
+import os
 from pathlib import Path
 import tarfile
 import tempfile
@@ -18,7 +19,7 @@ def tree_contents(directory):
     for path in sorted(directory.rglob('*')):
         name = path.relative_to(directory).as_posix()
         if path.is_symlink():
-            entries[name] = ('link', str(path.readlink()))
+            entries[name] = ('link', os.readlink(path))
         elif path.is_dir():
             entries[name] = ('directory', None)
         elif path.is_file():

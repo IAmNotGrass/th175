@@ -50,7 +50,7 @@ def tree_contents(directory):
         mode = path.lstat().st_mode
         permissions = stat.S_IMODE(mode)
         if stat.S_ISLNK(mode):
-            entries[name] = ('link', str(path.readlink()))
+            entries[name] = ('link', os.readlink(path))
         elif stat.S_ISDIR(mode):
             entries[name] = ('directory', permissions)
             for child in sorted(path.iterdir()):
