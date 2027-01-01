@@ -1,0 +1,57 @@
+--- a/matching/audio_xa2/model.cpp
++++ b/matching/audio_xa2/model.cpp
+@@ -151,6 +151,7 @@
+ };
+ extern "C" int currentStream;
+ 
++#pragma pack(push, 4)
+ class OGG {
+     volatile long references;
+     volatile long active;
+@@ -162,11 +163,16 @@
+     float field34;
+     unsigned char reserved38[0x10];
+     int field48, field4c;
+-    unsigned char reserved50[0x14];
++    unsigned char reserved50[4];
++    unsigned rangeRate;
++    unsigned char reserved58[0xc];
+     unsigned streamPosition;
+     unsigned char reserved68[4];
+     VoiceNode *voices;
+-    unsigned char reserved70[0x28];
++    unsigned rangeStartLow, rangeStartHigh;
++    unsigned rangeEndLow, rangeEndHigh;
++    double rangeStartSeconds, rangeEndSeconds;
++    unsigned char reserved90[8];
+     Voice *voice;
+ 
+   public:
+@@ -212,6 +218,8 @@
+         virtual CallBack *dispose(unsigned);
+     };
+ };
++#pragma pack(pop)
++static_assert(sizeof(OGG) == 0x9c && alignof(OGG) == 4, "x86 OGG public prefix layout");
+ 
+ OGG::OGG() : references(1), active(0), flag(0), voice(nullptr) {}
+ OGG::CallBack::CallBack(OGG *resource) : owner(resource) {}
+@@ -296,6 +304,18 @@
+         voice->ops->stop(voice, 0, 0);
+     }
+     currentStream = 0;
++    return 0;
++}
++int OGG::slot8(int startLow, int startHigh, int endLow, int endHigh) {
++    rangeStartHigh = static_cast<unsigned>(startHigh);
++    rangeStartLow = static_cast<unsigned>(startLow);
++    rangeEndLow = static_cast<unsigned>(endLow);
++    rangeEndHigh = static_cast<unsigned>(endHigh);
++    const double words = 4294967296.0;
++    const double start = static_cast<double>(rangeStartHigh) * words + static_cast<double>(rangeStartLow);
++    const double end = static_cast<double>(rangeEndHigh) * words + static_cast<double>(rangeEndLow);
++    rangeStartSeconds = start / rangeRate;
++    rangeEndSeconds = end / rangeRate;
+     return 0;
+ }
+ void OGG::setLevel(float value) {
