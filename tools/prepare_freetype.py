@@ -15,8 +15,10 @@ import os
 from pathlib import Path
 import re
 import shutil
+import stat
 import subprocess
 import tarfile
+import tempfile
 import urllib.request
 
 CACHE_SCHEMA = 2
@@ -37,7 +39,35 @@ def root(vendor):
     return vendor / f'freetype-{VERSION}'
 
 
+def tree_contents(directory):
+    """Relative names, types, modes and bytes of an unpacked source tree."""
+    entries = {}
+
+    def visit(path):
+        name = path.relative_to(directory).as_posix()
+        mode = path.lstat().st_mode
+        permissions = stat.S_IMODE(mode)
+        if stat.S_ISLNK(mode):
+            entries[name] = ('link', str(path.readlink()))
+        elif stat.S_ISDIR(mode):
+            entries[name] = ('directory', permissions)
+            for child in sorted(path.iterdir()):
+                visit(child)
+        elif stat.S_ISREG(mode):
+            entries[name] = ('file', permissions, hashlib.sha256(path.read_bytes()).hexdigest())
+        else:
+            raise ValueError(f'Unexpected FreeType source entry: {name}')
+
+    visit(directory)
+    return entries
+
+
 def prepare(vendor):
+    """Prepare upstream source, preserving an existing cache on mismatch.
+
+    Callers must serialize writers. Archive identity is independent of the
+    later object-cache fingerprint.
+    """
     vendor = vendor.resolve(); vendor.mkdir(parents=True, exist_ok=True)
     archive = vendor / f'freetype-{VERSION}.tar.xz'
     if not archive.exists():
@@ -48,11 +78,24 @@ def prepare(vendor):
     if hashlib.sha256(archive.read_bytes()).hexdigest() != SHA256:
         raise ValueError('FreeType archive checksum mismatch')
     destination = root(vendor)
-    if not destination.exists():
+    with tempfile.TemporaryDirectory(prefix='freetype-reference-', dir=vendor) as temporary:
+        reference = Path(temporary) / destination.name
         with tarfile.open(archive, 'r:xz') as source:
-            source.extractall(vendor, filter='data')
-    if any(not (destination / name).is_file() for name in SOURCES) or not (destination / 'include/ft2build.h').is_file():
-        raise ValueError('FreeType source tree is incomplete')
+            source.extractall(temporary, filter='data')
+        if (not reference.is_dir() or reference.is_symlink()
+                or any(not (reference / name).is_file() for name in SOURCES)
+                or not (reference / 'include/ft2build.h').is_file()):
+            raise ValueError('FreeType source tree is incomplete')
+        if destination.exists() or destination.is_symlink():
+            if not destination.is_dir() or destination.is_symlink():
+                raise ValueError('FreeType source tree differs from pinned archive; existing cache preserved')
+            expected, actual = tree_contents(reference), tree_contents(destination)
+            changes = sorted(name for name in expected.keys() | actual.keys()
+                             if expected.get(name) != actual.get(name))
+            if changes:
+                raise ValueError(f'FreeType source tree differs from pinned archive: {", ".join(changes)}; existing cache preserved')
+        else:
+            reference.rename(destination)
     return destination
 
 
