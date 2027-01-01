@@ -1,22 +1,5 @@
 // Static source reconstruction. Interface names are inferred.
-struct Csv {
-    virtual void slot0() = 0;
-    virtual void slot1() = 0;
-    virtual void slot2() = 0;
-    virtual void slot3() = 0;
-    virtual void slot4() = 0;
-    virtual void slot5() = 0;
-    virtual void slot6() = 0;
-    virtual void slot7() = 0;
-    virtual void insertRow(int position) = 0; // +0x20
-    virtual void deleteRow(int position) = 0;
-    virtual void slot10() = 0;
-    virtual void insertColumn(int position) = 0; // +0x2c
-    virtual void deleteColumn(int position) = 0;
-    virtual void slot13() = 0;
-    virtual void insertCell(int x, int y) = 0;
-    virtual void deleteCell(int x, int y) = 0;
-};
+#include "csv_instance.hpp"
 struct SquirrelFunctions {
     void(__cdecl *beforeTop[29])();
     int(__cdecl *getTop)(void *);

@@ -13,19 +13,7 @@ struct Object {
         float number;
     } value;
 };
-struct Csv {
-    virtual void slot0();
-    virtual unsigned __stdcall retain();
-    virtual unsigned __stdcall release();
-    virtual int count();
-    virtual void slot4();
-    virtual void slot5();
-    virtual void set(int, int, const char *);
-    virtual void slot7();
-    virtual void slot8();
-    virtual void slot9();
-    virtual void swapRow(int, int);
-};
+#include "csv_instance.hpp"
 struct ScriptApi {
     void *reserved00[29];
     int(__cdecl *getTop)(Vm *);

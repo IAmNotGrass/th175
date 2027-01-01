@@ -6,14 +6,7 @@ using Callback = int(__cdecl *)(Vm);
 struct ScriptObject {
     unsigned type, value;
 };
-struct Csv {
-    virtual void slot0() = 0;
-    virtual void slot1() = 0;
-    virtual void slot2() = 0;
-    virtual void slot3() = 0;
-    virtual void slot4() = 0;
-    virtual const char *get(int x, int y) = 0;
-};
+#include "csv_instance.hpp"
 struct ScriptApi {
     void *unused000[26];
     void(__cdecl *pop)(Vm, int); // 0x068
