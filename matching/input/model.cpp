@@ -978,17 +978,11 @@ bool XInput::pressed(unsigned char key) {
     case 25:
         return (state.buttons & (1u << 4)) != 0;
     case 26:
-        return false;
     case 27:
-        return false;
     case 28:
-        return false;
     case 29:
-        return false;
     case 30:
-        return false;
     case 31:
-        return false;
     default:
         return false;
     }
@@ -998,11 +992,8 @@ unsigned short XInput::keyState(unsigned char key) {
         return 0;
     switch (key) {
     case 0:
-        return static_cast<unsigned short>(state.markers[0]);
     case 1:
-        return static_cast<unsigned short>(state.markers[0]);
     case 2:
-        return static_cast<unsigned short>(state.markers[0]);
     case 3:
         return static_cast<unsigned short>(state.markers[0]);
     case 4:
@@ -1014,19 +1005,15 @@ unsigned short XInput::keyState(unsigned char key) {
     case 7:
         return state.ly;
     case 8:
-        return state.rx;
     case 9:
         return state.rx;
     case 10:
-        return state.ry;
     case 11:
         return state.ry;
     case 12:
-        return state.tx;
     case 13:
         return state.tx;
     case 14:
-        return state.ty;
     case 15:
         return state.ty;
     case 16:
