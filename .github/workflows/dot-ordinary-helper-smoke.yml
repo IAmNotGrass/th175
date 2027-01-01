@@ -13,6 +13,8 @@ on:
       - "tools/test_check_sdl3_headers.py"
       - "tools/build_web_shaders.py"
       - "tools/test_shader_build_preflight.py"
+      - "tools/test_shader_tool_publication.py"
+      - "tools/test_shader_source_cache.py"
 permissions:
   contents: read
 jobs:
@@ -45,3 +47,7 @@ jobs:
         run: python3 -IB -m unittest discover -s tools -p test_check_sdl3_headers.py -v
       - name: Standalone shader preflight
         run: python3 -IB -m unittest discover -s tools -p test_shader_build_preflight.py -v
+      - name: Standalone shader publication
+        run: python3 -IB -m unittest discover -s tools -p test_shader_tool_publication.py -v
+      - name: Standalone shader source cache
+        run: python3 -IB -m unittest discover -s tools -p test_shader_source_cache.py -v
