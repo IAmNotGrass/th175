@@ -33,6 +33,7 @@ struct FrameClock {
     // How late a timestamp may come and still count as the refresh it belongs to (in refreshes).
     static constexpr double late=0.7;
     double last=0,remaining=0;
+    bool started=false;
     bool lock_enabled=true;
     int per_step=0;          // refreshes per tick while locked, 0 when counting time
     double period=0;         // the refresh interval over the last window (ms)
@@ -44,7 +45,7 @@ struct FrameClock {
     // A display frame at `now` (ms). Returns what is owed before the cap, which the loop uses
     // to tell a hitch from a device that cannot keep up.
     double advance(double now){
-        if(!last)last=now-step;
+        if(!started){last=now-step;started=true;}
         const double gap=std::max(0.0,now-last);
         last=now;
         observe(gap,now);

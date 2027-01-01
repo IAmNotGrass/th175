@@ -56,6 +56,15 @@ static Played play(FrameClock &clock,const Display &d,size_t from,long per_step)
     return p;
 }
 int main(){
+    {   // A zero-origin timestamp is a valid display timestamp, not an initialization sentinel.
+        FrameClock zero, shifted;
+        for(int i=0;i<3;++i){
+            const double offset=i*FrameClock::step/2;
+            const int expected=i%2==0?1:0;
+            assert(frame(zero,offset)==expected);
+            assert(frame(shifted,1000+offset)==expected);
+        }
+    }
     for(unsigned hz:{60u,75u,90u,120u,144u,165u,180u,240u}){
         FrameClock clock;unsigned ticks=0;
         for(unsigned i=0;i<hz*10;++i)ticks+=frame(clock,1000+i*1000.0/hz);
