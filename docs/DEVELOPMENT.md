@@ -95,3 +95,17 @@ node tools/test_web_original_shaders.mjs --game /path/to/th175
 ```
 
 前四项在 Node 里运行：`test_frame_clock.mjs` 用本机的 C++ 编译器，`test_parsers.mjs` 用 `work/vendor/emsdk` 的 em++（没有时用本机编译器），核对宿主自己实现的正则和数值解析与 C++ 库的结果相同。其余浏览器测试需要 `serve_web_probe.py` 在 8176 端口提供 `work/web-standalone`，以及 Playwright 和 Chromium（`--playwright`、`--browser`）。与原版逐帧对照的方法见 [PLAN.md](../PLAN.md) 和[第 30 篇](../notes/30-launcher-gate.md)。
+
+### 近期独立普通回归（已实测）
+
+以下不是完整测试列表。使用自写普通宿主 C++、Node 或 Python 夹具，不运行游戏、历史目标、原始资源或实际 SDK；模拟编译器及下载防线不表示真实编译器或网络已被执行。
+
+| 范围 | 旧基线与实际失败 | 修复和结果 |
+| --- | --- | --- |
+| 帧计时 | [c8335de2](https://github.com/IAmNotGrass/th175/commit/c8335de28f6ebf8b17797258c4abb122a4e75493)：合成暂停例欠账 4000/5000 ms，恢复时补 4 tick；中间候选第 117 次恢复失锁。 | [291827fd](https://github.com/IAmNotGrass/th175/commit/291827fdb6347d656e4a7ab01663533fde725d40)：首帧欠账为 16.666667 ms、1 tick，300 次孤立恢复保持 `per_step=2`；GCC `-O0/-O2` 均输出 `FRAME_CLOCK_OK`。 |
+| 启动器输入 | [291827fd](https://github.com/IAmNotGrass/th175/commit/291827fdb6347d656e4a7ab01663533fde725d40)：同一 14 项合成输入夹具 13/14，长距离抬指误发确认。 | [854a4bb9](https://github.com/IAmNotGrass/th175/commit/854a4bb9c8ee207274d000068acee5c3d54c2db6)：同一 14 项通过，非实际设备运行试验。 |
+| SDL 独立开发头检查 | [1ad225dc](https://github.com/IAmNotGrass/th175/commit/1ad225dccf28b717064ef51ed8e0d899a13382e9)：原 6/6；隔离 CLI 报 `ModuleNotFoundError`，尚不识别 `--include-root`。 | [5f7b1448](https://github.com/IAmNotGrass/th175/commit/5f7b144827803b54a2086b767d1b61f0bcf64662)：自写头文件及 CLI 共 13/13；生产构建入口仍未绑定开发头根。 |
+| FreeType 对象缓存 | [5f7b1448](https://github.com/IAmNotGrass/th175/commit/5f7b144827803b54a2086b767d1b61f0bcf64662)：原 12/12，但 6 个新模拟编译器测试存在失败；中间候选有 2 个配置路径别名失败。 | [6453bd9c](https://github.com/IAmNotGrass/th175/commit/6453bd9c2ee8dd385eda195d8c23dac969db0964)：对象缓存合成回归 18/18，原源码缓存 10/10。 |
+| 独立着色器工具前置检查 | [6453bd9c](https://github.com/IAmNotGrass/th175/commit/6453bd9c2ee8dd385eda195d8c23dac969db0964)：4 项新前置错误夹具触发禁止联网的 mock；独立前置检查入口尚不存在。 | [cdacd857](https://github.com/IAmNotGrass/th175/commit/cdacd8575b9d461d909998056920a9d597a9d0ec)：5/5；未执行真实下载、构建或着色器转换。 |
+
+[普通辅助工具 CI](https://github.com/IAmNotGrass/th175/actions/runs/53196356135/job/164733171563) 已实际通过帧计时两种优化及输入 14/14、SDL 13/13、着色器前置 5/5；[独立依赖缓存 CI](https://github.com/IAmNotGrass/th175/actions/runs/53196082068) 已实际通过 SDL 缓存 9、FreeType 源码缓存 10、对象缓存 18、GIFLIB 缓存 4 项。表格记录各修复当次的本地验收；两条 CI 链接记录后续相应流水线的远端验收。结论仅适用于所列普通范围，不是完整项目运行验收或历史字节匹配进度。
