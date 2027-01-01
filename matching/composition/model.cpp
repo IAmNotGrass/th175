@@ -5495,12 +5495,13 @@ int FrameSet::slot14(void *out, unsigned capacity) {
     // As in Sprite, callers first request the size and then supply a full buffer.
     memcpy(bytes + sizeof(unsigned), &frameSetId, sizeof(Id));
     FrameSetState *value = state;
-    value->headerSize = 12;
-    value->version = 1;
-    value->nameSize = strlen(state->name) + 1;
-    value->flags = 0;
-    memcpy(bytes + headerSize, value, 12);
-    strcpy_s(reinterpret_cast<char *>(bytes + headerSize + 12), sizeof(value->name), state->name);
+    auto &record = value->record;
+    record.headerSize = sizeof(record);
+    record.version = 1;
+    record.nameSize = strlen(state->name) + 1;
+    record.flags = 0;
+    memcpy(bytes + headerSize, &record, sizeof(record));
+    strcpy_s(reinterpret_cast<char *>(bytes + headerSize + sizeof(record)), sizeof(value->name), state->name);
     return 0;
 }
 

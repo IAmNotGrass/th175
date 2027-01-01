@@ -45,12 +45,15 @@ struct KeyframeCollection : IUnknown {
 };
 
 struct FrameSetState {
-    unsigned headerSize;
-    unsigned char version, flags, reserved[2];
-    unsigned nameSize;
+    struct Record {
+        unsigned headerSize;
+        unsigned char version, flags, reserved[2];
+        unsigned nameSize;
+    } record;
     char name[0x209];
     KeyframeCollection *frames;
 };
+static_assert(sizeof(FrameSetState::Record) == 12, "frame set serialized header");
 static_assert(sizeof(FrameSetState) == 0x21c, "frame set state size");
 
 struct FrameSet : CachedResource {
