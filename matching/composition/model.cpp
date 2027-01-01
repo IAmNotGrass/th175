@@ -287,14 +287,14 @@ struct ScriptService : IUnknown {
     int(__cdecl *getFloat)(void *, int, float *);
     int(__cdecl *getBool)(void *, int, int *);
     void *reservedf8[3];
-    void(__cdecl *setTypeTag)(void *, int, int);
+    int(__cdecl *setTypeTag)(void *, int, void *);
     int(__cdecl *getType)(void *, int, int *);
     void(__cdecl *setReleaseHook)(void *, int, int(__cdecl *)(void *));
     void *reserved110[6];
     void(__cdecl *setInstance)(void *, int, void *);
     int(__cdecl *getUserPointer)(void *, int, void **, void *);
     void *reserved130;
-    void(__cdecl *newClass)(void *, int);
+    int(__cdecl *newClass)(void *, int);
     void(__cdecl *createInstance)(void *, int);
     void *reserved13c[8];
     void(__cdecl *pushRoot)(void *);
@@ -2564,7 +2564,7 @@ __declspec(noinline) int __cdecl initializeCompositionScripts() {
     bindCallback(vm, registration_get_3a3ec, method1a400);
     bindCallback(vm, registration_step_3a3f4, rippleCallback);
     bindCallback(vm, registration_is_ready_3a3fc, method1a5e0);
-    squirrel->setTypeTag(vm, -1, spriteType = reinterpret_cast<int>(&spriteType));
+    squirrel->setTypeTag(vm, -1, reinterpret_cast<void *>(spriteType = reinterpret_cast<int>(&spriteType)));
     captureClassAndPop(vm, dotClass);
     squirrel->newClass(vm, 0);
     bindCallback(vm, registration_get_3a130, method19a40);
@@ -2575,7 +2575,7 @@ __declspec(noinline) int __cdecl initializeCompositionScripts() {
     squirrel->pushString(vm, registration_keyframe_3a168, -1);
     squirrel->pushNull(vm);
     squirrel->newSlot(vm, -3, 0);
-    squirrel->setTypeTag(vm, -1, framePointerTag = reinterpret_cast<int>(&spriteType));
+    squirrel->setTypeTag(vm, -1, reinterpret_cast<void *>(framePointerTag = reinterpret_cast<int>(&spriteType)));
     captureClassAndPop(vm, framePointerClass);
     squirrel->newClass(vm, 0);
     bindCallback(vm, registration_get_3a288, method1a0f0);
@@ -2583,7 +2583,7 @@ __declspec(noinline) int __cdecl initializeCompositionScripts() {
     squirrel->pushString(vm, registration_animation_3a29c, -1);
     squirrel->pushNull(vm);
     squirrel->newSlot(vm, -3, 0);
-    squirrel->setTypeTag(vm, -1, animationTag = reinterpret_cast<int>(&spriteType));
+    squirrel->setTypeTag(vm, -1, reinterpret_cast<void *>(animationTag = reinterpret_cast<int>(&spriteType)));
     captureClassAndPop(vm, animationClass);
     squirrel->newClass(vm, 0);
     bindCallback(vm, registration_get_3a01c, method19560);
@@ -2617,14 +2617,14 @@ __declspec(noinline) int __cdecl initializeCompositionScripts() {
     bindCallback(vm, registration_set_text_3a454, method1b3f0);
     bindCallback(vm, registration_step_3a460, rippleCallback);
     bindCallback(vm, registration_set_characteroffset_3a468, method1b4a0);
-    squirrel->setTypeTag(vm, -1, textboxTag = reinterpret_cast<int>(&spriteType));
+    squirrel->setTypeTag(vm, -1, reinterpret_cast<void *>(textboxTag = reinterpret_cast<int>(&spriteType)));
     captureClassAndPop(vm, textboxClass);
     squirrel->newClass(vm, 0);
     bindCallback(vm, registration_clearconst_3a308, method1a280);
     bindCallback(vm, registration_clear_const_3a314, method1a280);
     bindCallback(vm, registration_pushconst_3a320, method1a2f0);
     bindCallback(vm, registration_push_const_3a32c, method1a2f0);
-    squirrel->setTypeTag(vm, -1, pixelTag = reinterpret_cast<int>(&pixelTag));
+    squirrel->setTypeTag(vm, -1, reinterpret_cast<void *>(pixelTag = reinterpret_cast<int>(&pixelTag)));
     captureClassAndPop(vm, pixelClass);
     squirrel->newClass(vm, 0);
     bindCallback(vm, registration_get_3a238, method19f60);
@@ -3346,7 +3346,7 @@ __declspec(noinline) int __cdecl bindClasses(void *vm) {
     bindCallback(vm, canvas_default_color_398f0, canvasMethod187f0);
     bindCallback(vm, canvas_default_blend_39900, canvasMethod188e0);
     bindCallback(vm, canvas_set_clear_method_39910, canvasMethod18620);
-    squirrel->setTypeTag(vm, -1, canvasTag = reinterpret_cast<int>(&canvasTag));
+    squirrel->setTypeTag(vm, -1, reinterpret_cast<void *>(canvasTag = reinterpret_cast<int>(&canvasTag)));
     captureClassAndPop(vm, canvasClass);
     return 0;
 }
