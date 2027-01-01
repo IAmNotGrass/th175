@@ -16,7 +16,7 @@ struct SpriteState {
     struct Corner {
         float x, y, u, v;
     } corners[4];
-    char reserved78[0xb8 - 0x78];
+    Corner backupCorners[4];
     float color[4];
     float offsetX, offsetY;
     float centerX, centerY;
