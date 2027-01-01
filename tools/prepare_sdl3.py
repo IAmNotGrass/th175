@@ -7,7 +7,9 @@ Hashes were checked against the locally configured official multilib database.
 import argparse
 import hashlib
 from pathlib import Path
+import stat
 import subprocess
+import tempfile
 import urllib.request
 
 SDL_VERSION = (3, 4, 16)
@@ -20,13 +22,68 @@ PACKAGES = (
 )
 
 
+
+def tree_contents(root):
+    """Compare names, modes, bytes and literal symlinks without following links."""
+    entries = {}
+
+    def visit(path, name):
+        mode = path.lstat().st_mode
+        permissions = stat.S_IMODE(mode)
+        if stat.S_ISLNK(mode):
+            entries[name] = ('link', str(path.readlink()))
+        elif stat.S_ISDIR(mode):
+            entries[name] = ('directory', permissions)
+            for child in sorted(path.iterdir()):
+                visit(child, child.relative_to(root).as_posix())
+        elif stat.S_ISREG(mode):
+            entries[name] = ('file', permissions, hashlib.sha256(path.read_bytes()).hexdigest())
+        else:
+            raise ValueError(f'Unexpected SDL runtime entry: {name}')
+
+    visit(root, '.')
+    return entries
+
+
+def prepare_runtime_tree(root, archives, *, extract):
+    """Prepare a clean reference, preserving any existing cache.
+
+    As with the package-cache preparation, callers must serialize writers.
+    This helper checks tree identity; it does not establish package authenticity.
+    """
+    root = root.absolute()
+    if root.name in ('', '..'):
+        raise ValueError(f'Invalid SDL runtime directory: {root}')
+    root = root.parent.resolve() / root.name
+    if root.is_symlink() or (root.exists() and not root.is_dir()):
+        raise ValueError(f'Invalid SDL runtime directory: {root}; existing cache preserved')
+    root.parent.mkdir(parents=True, exist_ok=True)
+    with tempfile.TemporaryDirectory(prefix='sdl3-reference-', dir=root.parent) as temporary:
+        reference = Path(temporary) / 'tree'
+        reference.mkdir()
+        for archive in archives:
+            extract(archive, reference)
+        expected = tree_contents(reference)
+        if root.is_symlink() or (root.exists() and not root.is_dir()):
+            raise ValueError(f'Invalid SDL runtime directory: {root}; existing cache preserved')
+        if root.exists():
+            actual = tree_contents(root)
+            changes = sorted(name for name in expected.keys() | actual.keys()
+                             if expected.get(name) != actual.get(name))
+            if changes:
+                raise ValueError(f'SDL runtime tree differs from pinned archives: {", ".join(changes)}; existing cache preserved')
+        else:
+            reference.rename(root)
+    return root
+
+
 def main():
     project = Path(__file__).resolve().parent.parent
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--root', type=Path, default=project / 'work/vendor/sdl3-32')
     parser.add_argument('--package-cache', type=Path, default=project / 'work/vendor/sdl3-packages')
     args = parser.parse_args()
-    root, cache = args.root.resolve(), args.package_cache.resolve()
+    root, cache = args.root, args.package_cache.resolve()
     cache.mkdir(parents=True, exist_ok=True)
     archives = []
     for filename, expected in PACKAGES:
@@ -44,9 +101,8 @@ def main():
             raise ValueError(f'checksum mismatch: {archive}')
         archives.append(archive)
         print(f'VERIFIED {filename} {actual}', flush=True)
-    root.mkdir(parents=True, exist_ok=True)
-    for archive in archives:
-        subprocess.run(['bsdtar', '-xf', str(archive), '-C', str(root)], check=True)
+    root = prepare_runtime_tree(root, archives, extract=lambda archive, destination:
+        subprocess.run(['bsdtar', '-xf', str(archive), '-C', str(destination)], check=True))
     print(f'Project-local SDL3 runtime ready: {root}')
 
 
