@@ -1,0 +1,1021 @@
+{
+  "schema_version": 1,
+  "scope": "representative public placeholder/ownership marker index, not exhaustive; local presence lint is not historical matching, public-tree verification, approval or closure proof",
+  "audited_public_ref": "d4855cd590ff6cb117c798bd7f880fe027a479d0",
+  "items": [
+    {
+      "id": "vspace.geometry-helpers",
+      "category": "probe_provider_unresolved",
+      "ownership": "AVS/VSpace; 接口提供者待确认",
+      "status": "open",
+      "summary": "公开探针中四个形状辅助接口只有 false 替身；完整生产提供者尚未在公开模型中证实。已有普通几何合同和失败候选，不是完成实现。",
+      "anchors": [
+        {
+          "path": "matching/avs_link_support.cpp",
+          "contains": "bool __fastcall prepareShape(Entity *, GeometryState *) {\n    return false;"
+        },
+        {
+          "path": "matching/avs_link_support.cpp",
+          "contains": "bool __fastcall circlePolygon(GeometryState *, GeometryState *) {\n    return false;"
+        },
+        {
+          "path": "matching/avs_link_support.cpp",
+          "contains": "bool __fastcall boxPolygon(GeometryState *, GeometryState *) {\n    return false;"
+        },
+        {
+          "path": "matching/avs_link_support.cpp",
+          "contains": "bool __fastcall polygonPolygon(GeometryState *, GeometryState *) {\n    return false;"
+        }
+      ],
+      "evidence": [
+        {
+          "path": "matching/review-candidates/round6/prepared-geometry-contract.md",
+          "contains": "不等于未重建 prepareShape 已有源码或通过匹配"
+        },
+        {
+          "path": "matching/review-candidates/round6/circle-polygon-historical-candidate/README.md",
+          "contains": "新增通过数仍为 0"
+        },
+        {
+          "path": "matching/review-candidates/round6/box-polygon-historical-candidate/README.md",
+          "contains": "0 新通过"
+        },
+        {
+          "path": "matching/review-candidates/round6/polygon-polygon/README.md",
+          "contains": "均未完全匹配"
+        }
+      ],
+      "closure": "先确认真实提供者及实际普通合同；若属自有方法，要求独立完整函数、重定位及适用异常四门一致，旧项无退化；若属外部则确认真实提供方及 ABI。获准的正式目标不得依赖 probe；诊断支持按需要保留。"
+    },
+    {
+      "id": "vspace.spatial-helpers",
+      "category": "probe_provider_unresolved",
+      "ownership": "AVS/VSpace; 接口提供者待确认",
+      "status": "open",
+      "summary": "空间查询、反馈、方向、树尺寸及池插入五个接口在公开 probe 只有零/空替身；生产实现或提供者仍待证。",
+      "anchors": [
+        {
+          "path": "matching/avs_link_support.cpp",
+          "contains": "void VSpace::lookupCollisions(int, int, int) {}"
+        },
+        {
+          "path": "matching/avs_link_support.cpp",
+          "contains": "int VSpace::feedbackDelta(Entity *, int *, int *, int) { return 0; }"
+        },
+        {
+          "path": "matching/avs_link_support.cpp",
+          "contains": "void VSpace::directionTest(int, int, int, int, int, int *) {}"
+        },
+        {
+          "path": "matching/avs_link_support.cpp",
+          "contains": "int QuadTree::resize(int, int, int, int) {\n    return 0;"
+        },
+        {
+          "path": "matching/avs_link_support.cpp",
+          "contains": "void __stdcall insertPool(void **, Node **) {}"
+        }
+      ],
+      "evidence": [
+        {
+          "path": "matching/vspace/model.cpp",
+          "contains": "virtual void lookupCollisions(int, int, int);"
+        },
+        {
+          "path": "matching/vspace/model.cpp",
+          "contains": "int resize(int, int, int, int);"
+        }
+      ],
+      "closure": "分别确认实际提供者、普通调用及完整范围；自有实现与外部服务按不同合同验收，复杂管理另立授权范围。完整固定比较及旧项不退化后，正式目标不依赖替身。"
+    },
+    {
+      "id": "vspace.pending-models",
+      "category": "modeled_pending",
+      "ownership": "AVS/VSpace",
+      "status": "pending",
+      "summary": "碰撞分派和初始化已有模型函数体但仍未闭合历史差异；不是 probe 桩。",
+      "anchors": [
+        {
+          "path": "matching/vspace/model.cpp",
+          "contains": "// Pending dispatcher. The public wrapper is checked separately."
+        },
+        {
+          "path": "matching/vspace/bindings.hpp",
+          "contains": "extern \"C\" int __stdcall avs_initialize_instance(IUnknown *host) {"
+        },
+        {
+          "path": "matching/vspace/model.cpp",
+          "contains": "bool overlapShapes(Entity *a, GeometryState *shapeA"
+        }
+      ],
+      "evidence": [
+        {
+          "path": "matching/review-candidates/round6/near-matches/README.md",
+          "contains": "VSpace 初始化 12"
+        },
+        {
+          "path": "matching/review-candidates/round7/ordinary-regression/README.md",
+          "contains": "合成准备态几何"
+        }
+      ],
+      "closure": "完整目标比较、重定位和适用异常四门通过才改变 pending；prepared 合成结果不得替代历史比较。"
+    },
+    {
+      "id": "vspace.query-layout",
+      "category": "type_clarification",
+      "ownership": "AVS/VSpace",
+      "status": "verified_candidate",
+      "summary": "空间树 depth/cell、矩形、查询缓存真类型已独立验证；当前规范仍保留旧模型名，补丁仅存候选。",
+      "anchors": [
+        {
+          "path": "matching/vspace/model.cpp",
+          "contains": "int x, y, z;"
+        },
+        {
+          "path": "matching/vspace/model.cpp",
+          "contains": "struct Parent {"
+        },
+        {
+          "path": "matching/review-candidates/round9/verified-type-clarifications/vspace-query-layout.patch",
+          "contains": "+struct QueryBuffer {"
+        }
+      ],
+      "evidence": [
+        {
+          "path": "matching/review-candidates/round6/six-worker-ordinary-reviews/README.md",
+          "contains": "实际双默认61/197/2"
+        },
+        {
+          "path": "matching/review-candidates/round9/verified-type-clarifications/README.md",
+          "contains": "本次重新从已公开固定源生成最小 diff"
+        }
+      ],
+      "closure": "获准独立将已验收最小补丁合入规范后复跑双默认/双含待定和旧异常；不混入未匹配 bucket collector；类型修正本身不计新历史字节。"
+    },
+    {
+      "id": "vspace.opaque-argument",
+      "category": "abi_representation",
+      "ownership": "AVS/VSpace",
+      "status": "boundary_documented",
+      "summary": "SpaceArgument 有意保持未知四字节值，不作语义求值；已有 reserved36 零返回是模型行为而非支持桩。",
+      "anchors": [
+        {
+          "path": "matching/vspace/model.cpp",
+          "contains": "struct SpaceArgument {"
+        },
+        {
+          "path": "matching/vspace/model.cpp",
+          "contains": "Never decode it as an ID."
+        },
+        {
+          "path": "matching/vspace/model.cpp",
+          "contains": "int VSpace::reserved36(Entity *, int) {\n    return 0;"
+        }
+      ],
+      "evidence": [
+        {
+          "path": "matching/vspace/model.cpp",
+          "contains": "never interprets it. Preserve the bytes without evaluating a pointer."
+        }
+      ],
+      "closure": "仅在新直接普通调用/访问证据能确定字段或参数语义且旧 ABI 与全范围一致时澄清；不是删除或初始化任务。"
+    },
+    {
+      "id": "geometry.synthetic-fixtures",
+      "category": "test_probe",
+      "ownership": "test/geometry",
+      "status": "boundary_documented",
+      "summary": "prepared geometry 桥接及不在范围的 fail-fast 助手是故意的宿主合成边界；Morton fixture 仅检查公开数学函数。",
+      "anchors": [
+        {
+          "path": "matching/review-candidates/round7/ordinary-regression/geometry-prepared.py",
+          "contains": "bool circlePolygon(GeometryState *, GeometryState *) { std::abort(); }"
+        },
+        {
+          "path": "matching/review-candidates/round8/morton-regression/morton-fixture.cpp",
+          "contains": "assert(referenceChecks==65536&&prefixChecks==589824&&childChecks==87380);"
+        },
+        {
+          "path": "matching/review-candidates/round7/ordinary-regression/geometry-prepared.py",
+          "contains": "bool prepareShape(Entity *e, GeometryState *g) {"
+        },
+        {
+          "path": "matching/review-candidates/round7/ordinary-regression/geometry-prepared.py",
+          "contains": "bool boxPolygon(GeometryState *, GeometryState *) { std::abort(); }"
+        },
+        {
+          "path": "matching/review-candidates/round7/ordinary-regression/geometry-prepared.py",
+          "contains": "bool polygonPolygon(GeometryState *, GeometryState *) { std::abort(); }"
+        }
+      ],
+      "evidence": [
+        {
+          "path": ".github/workflows/dot-avs-ordinary-fixtures.yml",
+          "contains": "name: AVS ordinary fixtures (synthetic)"
+        }
+      ],
+      "closure": "永久与生产分离；若扩大实际已实现目标，另加真实方法测试。合成通过不计算历史字节，不删除 fail-fast 保护。"
+    },
+    {
+      "id": "composition.render-create-stubs",
+      "category": "probe_provider_unresolved",
+      "ownership": "AVS/Composition; 接口提供者待确认",
+      "status": "open",
+      "summary": "两个渲染入口、五个API方法、Canvas构造及计数、资源入口共十个具名接口在公开诊断模型中未提供非占位实现；生产提供者归属待证。",
+      "anchors": [
+        {
+          "path": "matching/composition/support.cpp",
+          "contains": "void preRenderImpl() {}"
+        },
+        {
+          "path": "matching/composition/support.cpp",
+          "contains": "void renderImpl() {}"
+        },
+        {
+          "path": "matching/composition/support.cpp",
+          "contains": "void *CompositionAPI::makeCharacter("
+        },
+        {
+          "path": "matching/composition/support.cpp",
+          "contains": "void *CompositionAPI::slot14(void *) {"
+        },
+        {
+          "path": "matching/composition/support.cpp",
+          "contains": "void *CompositionAPI::slot20(void *) {"
+        },
+        {
+          "path": "matching/composition/support.cpp",
+          "contains": "void *CompositionAPI::createPixelShader("
+        },
+        {
+          "path": "matching/composition/support.cpp",
+          "contains": "int CompositionAPI::addFont("
+        },
+        {
+          "path": "matching/composition/support.cpp",
+          "contains": "void *__fastcall probeCanvasConstructor("
+        },
+        {
+          "path": "matching/composition/support.cpp",
+          "contains": "canvasBufferCounter(int *) { return nullptr; }"
+        },
+        {
+          "path": "matching/composition/support.cpp",
+          "contains": "loadTarget(const char *, int, const char *, IUnknown **) { return -1; }"
+        }
+      ],
+      "evidence": [
+        {
+          "path": "matching/composition/support.cpp",
+          "contains": "This diagnostic binary has no entry point and must never be loaded."
+        },
+        {
+          "path": "matching/composition/model.cpp",
+          "contains": "extern \"C\" void __cdecl preRenderImpl();"
+        }
+      ],
+      "closure": "先分别确定真实生产提供者和普通调用合同。自有方法需要完整代码、重定位和适用异常证据；外部方法应确认并连接实际库/服务，不要求项目自写。正式链接不得引用 probe 替身，独立诊断可继续保留。"
+    },
+    {
+      "id": "composition.sprite-stubs",
+      "category": "probe_provider_unresolved",
+      "ownership": "AVS/Composition; 接口提供者待确认",
+      "status": "open",
+      "summary": "Sprite finalize、slot5及initialize在公开诊断源中只有替身；真实生产提供者归属待证。普通裁剪已有历史失败，backupCorners 已单独澄清。",
+      "anchors": [
+        {
+          "path": "matching/composition/support.cpp",
+          "contains": "int Sprite::finalize() { return 0; }"
+        },
+        {
+          "path": "matching/composition/support.cpp",
+          "contains": "int Sprite::slot5(float, float, float, float, float, float) { return 0; }"
+        },
+        {
+          "path": "matching/composition/support.cpp",
+          "contains": "int Sprite::initialize(void *, float, float, float, float, float, float) { return 0; }"
+        }
+      ],
+      "evidence": [
+        {
+          "path": "matching/review-candidates/round6/sprite-crop/README.md",
+          "contains": "差异450"
+        },
+        {
+          "path": "matching/composition/sprite.hpp",
+          "contains": "Corner backupCorners[4];"
+        }
+      ],
+      "closure": "在新普通语义及提供者所有权证据后，按自有方法完整比较或外部 ABI 提供者分开验收；保留已验收布局，正式目标不依赖替身；普通数学 mock 不代替历史比较。"
+    },
+    {
+      "id": "composition.textbox-stubs",
+      "category": "probe_provider_unresolved",
+      "ownership": "AVS/Composition; 接口提供者待确认",
+      "status": "open",
+      "summary": "Textbox 构造、slot12、字符偏移、文字解析和排版五个具名接口在公开 probe 未恢复；真实生产提供者归属待证。字符偏移候选还缺完整异常归属。",
+      "anchors": [
+        {
+          "path": "matching/composition/support.cpp",
+          "contains": "probeTextboxConstructor(void *storage, void *) { return storage; }"
+        },
+        {
+          "path": "matching/composition/support.cpp",
+          "contains": "int Textbox::slot12() { return 0x80004005; }"
+        },
+        {
+          "path": "matching/composition/support.cpp",
+          "contains": "int Textbox::setCharacterOffset("
+        },
+        {
+          "path": "matching/composition/support.cpp",
+          "contains": "TextGlyph *Textbox::parseText("
+        },
+        {
+          "path": "matching/composition/support.cpp",
+          "contains": "int Textbox::layoutText("
+        }
+      ],
+      "evidence": [
+        {
+          "path": "matching/review-candidates/round6/textbox-character-offset/README.md",
+          "contains": "尚未确认完整的相关异常节"
+        }
+      ],
+      "closure": "先确认各接口真实提供者；自有方法须已确认关联异常和完整固定比较，外部提供者须真实 ABI 与链接；不得忽略或猜 EH。正式目标不依赖替身，文字处理另按允许范围开展。"
+    },
+    {
+      "id": "composition.timeline-resource-stubs",
+      "category": "probe_provider_unresolved",
+      "ownership": "AVS/Composition; 接口提供者待确认",
+      "status": "open",
+      "summary": "TimeLine四个slot、Resource两接口和GIF descriptor共七个具名接口目前仅见于公开诊断 ABI shim；生产提供者归属待证。",
+      "anchors": [
+        {
+          "path": "matching/composition/support.cpp",
+          "contains": "probeTimeLine04(TimeLine *"
+        },
+        {
+          "path": "matching/composition/support.cpp",
+          "contains": "probeTimeLine05(TimeLine *"
+        },
+        {
+          "path": "matching/composition/support.cpp",
+          "contains": "probeTimeLine14(TimeLine *"
+        },
+        {
+          "path": "matching/composition/support.cpp",
+          "contains": "probeTimeLine15(TimeLine *"
+        },
+        {
+          "path": "matching/composition/support.cpp",
+          "contains": "probeResource14(Resource *"
+        },
+        {
+          "path": "matching/composition/support.cpp",
+          "contains": "probeResourceLoad(Resource *"
+        },
+        {
+          "path": "matching/composition/support.cpp",
+          "contains": "gifReadDescriptor(File *) { return 0; }"
+        }
+      ],
+      "evidence": [
+        {
+          "path": "matching/review-candidates/round6/timeline-remove/README.md",
+          "contains": "新增目标未匹配"
+        },
+        {
+          "path": "matching/review-candidates/round6/resource-record/README.md",
+          "contains": "链接备选而非真实同名方法"
+        },
+        {
+          "path": "matching/composition/support.cpp",
+          "contains": "No support vtable is emitted."
+        }
+      ],
+      "closure": "分别确认真实生产提供者及正常调用/记录/资源合同；自有方法完整代码及关联异常通过，外部方法确认实际库/ABI和独立链接，不要求自写。正式目标不依赖替身，严禁执行诊断。"
+    },
+    {
+      "id": "composition.pending-models",
+      "category": "modeled_pending",
+      "ownership": "AVS/Composition",
+      "status": "pending",
+      "summary": "Resource删除析构、资源初始化、FramePointer seek及FrameSet记录已有模型但仍待历史比较，不属于零返回支持桩。",
+      "anchors": [
+        {
+          "path": "matching/composition/model.cpp",
+          "contains": "Pending: the deleting destructor differs"
+        },
+        {
+          "path": "matching/composition/model.cpp",
+          "contains": "Pending. The caller is verified separately"
+        },
+        {
+          "path": "matching/composition/model.cpp",
+          "contains": "Pending: the original duplicates the store and return"
+        },
+        {
+          "path": "matching/composition/model.cpp",
+          "contains": "Resource::~Resource() {"
+        },
+        {
+          "path": "matching/composition/model.cpp",
+          "contains": "int initializeResource(ResourceSource *source"
+        },
+        {
+          "path": "matching/composition/model.cpp",
+          "contains": "int FramePointer::seek(int value) {"
+        },
+        {
+          "path": "matching/composition/model.cpp",
+          "contains": "int FrameSet::slot14(void *out, unsigned capacity) {"
+        }
+      ],
+      "evidence": [
+        {
+          "path": "matching/review-candidates/round6/near-matches/README.md",
+          "contains": "差 3 → 3"
+        },
+        {
+          "path": "matching/review-candidates/round6/frameset-record-order/README.md",
+          "contains": "仍未完全匹配"
+        }
+      ],
+      "closure": "保留待定直到新自然源码证据和完整方法/重定位/EH四门达到要求；接近或合成相等不能关闭。"
+    },
+    {
+      "id": "composition.canvas-opaque-layout",
+      "category": "layout_unknown",
+      "ownership": "AVS/Composition",
+      "status": "open",
+      "summary": "CanvasAllocation 当前在裁剪布尔与消息计数之间保有大段匿名布局，原作者结构不确定，构造亦未恢复。",
+      "anchors": [
+        {
+          "path": "matching/composition/canvas_impl.hpp",
+          "contains": "unsigned char reserved389[0x438c - 0x389];"
+        },
+        {
+          "path": "matching/composition/canvas_impl.hpp",
+          "contains": "unsigned messageHead, messageTail, messageCount;"
+        },
+        {
+          "path": "matching/composition/support.cpp",
+          "contains": "void *__fastcall probeCanvasConstructor("
+        }
+      ],
+      "evidence": [
+        {
+          "path": "matching/composition/canvas_impl.hpp",
+          "contains": "int commandCapacity;"
+        },
+        {
+          "path": "matching/review-candidates/round6/sprite-crop/README.md",
+          "contains": "backupCorners"
+        }
+      ],
+      "closure": "通过正常实际构造/访问证据明确真实成员，不凭大小猜队列；保留 ABI 并全范围重验；只改类型不计新字节。"
+    },
+    {
+      "id": "composition.sprite-backup-layout",
+      "category": "layout_clarification",
+      "ownership": "AVS/Composition",
+      "status": "closed",
+      "summary": "原匿名四角存储已独立证实为 backupCorners 并纳入当前规范；不等于 slot5 实现完成。",
+      "anchors": [
+        {
+          "path": "matching/composition/sprite.hpp",
+          "contains": "Corner backupCorners[4];"
+        }
+      ],
+      "evidence": [
+        {
+          "path": "matching/review-candidates/round6/sprite-crop/README.md",
+          "contains": "该类型尚未进入规范时的精确历史测试候选"
+        }
+      ],
+      "closure": "关闭证据要求真实类型单独通过旧范围且公共规范采用；若重开另写新证据，不重复计数。",
+      "closure_evidence": [
+        {
+          "path": "matching/review-candidates/round6/sprite-crop/README.md",
+          "contains": "已另外在规范单独接受"
+        }
+      ]
+    },
+    {
+      "id": "render.placeholder-resources",
+      "category": "resource_placeholder",
+      "ownership": "AVS/Composition and PLang",
+      "status": "open",
+      "summary": "Composition shader A/B 和路径缓冲在公开诊断源为占位提供者，路径真实值是否本来为空未证；PLang shaderData 明确未恢复。不能从零块断言原资产内容或数量。",
+      "anchors": [
+        {
+          "path": "matching/composition/support.cpp",
+          "contains": "extern const unsigned char initPixelShaderA[1] = {}, initPixelShaderB[1] = {};"
+        },
+        {
+          "path": "matching/composition/support.cpp",
+          "contains": "extern const char emptyShaderPaths[146] = {};"
+        },
+        {
+          "path": "matching/plang/linked/constants.hpp",
+          "contains": "{}, // shaderData: unresolved, all zeros"
+        }
+      ],
+      "evidence": [
+        {
+          "path": "matching/plang/linked/constants.hpp",
+          "contains": "The 880-byte shader is missing."
+        },
+        {
+          "path": "matching/composition/model.cpp",
+          "contains": "extern const unsigned char initPixelShaderA[], initPixelShaderB[];"
+        }
+      ],
+      "closure": "只用合法来源确认各符号真实身份、提供者与必要完整资源；外部资产可由确认的真实提供者供应，不能复制原资产或把诊断零块视为完成。"
+    },
+    {
+      "id": "graphics.probe-methods",
+      "category": "probe_provider_unresolved",
+      "ownership": "AVS/GraphicsDX11; 接口提供者待确认",
+      "status": "open",
+      "summary": "七个具名图形 AVS 包装接口在公开探针中未提供真实实现而由零返回替身满足；生产方法及提供者归属仍需明确，设备/COM/标准库是外部 ABI。",
+      "anchors": [
+        {
+          "path": "matching/avs_link_support.cpp",
+          "contains": "int ResourcePair::slot9() {\n    return 0;"
+        },
+        {
+          "path": "matching/avs_link_support.cpp",
+          "contains": "int Graphics::slot14(void *, void *, void *) {\n    return 0;"
+        },
+        {
+          "path": "matching/avs_link_support.cpp",
+          "contains": "int Graphics::setPixel(IUnknown *) {\n    return 0;"
+        },
+        {
+          "path": "matching/avs_link_support.cpp",
+          "contains": "int Plotter::begin(unsigned) {\n    return 0;"
+        },
+        {
+          "path": "matching/avs_link_support.cpp",
+          "contains": "int Plotter::end() {\n    return 0;"
+        },
+        {
+          "path": "matching/avs_link_support.cpp",
+          "contains": "int LargeResource::slot4(unsigned, unsigned, unsigned, unsigned, unsigned, unsigned, unsigned) {\n    return 0;"
+        },
+        {
+          "path": "matching/avs_link_support.cpp",
+          "contains": "int VertexShader::slot4(unsigned, unsigned, unsigned, unsigned, unsigned, unsigned, unsigned) {\n    return 0;"
+        }
+      ],
+      "evidence": [
+        {
+          "path": "matching/avs_link_support.cpp",
+          "contains": "Probe-only definitions for unscored external texture methods."
+        },
+        {
+          "path": "matching/graphics_dx11/model.cpp",
+          "contains": "virtual int setPixel(IUnknown *);"
+        }
+      ],
+      "closure": "每项先核实自有方法与真实外部提供者边界；自有方法完整固定比较及旧范围不退化，外部以实际库/服务和 ABI 证据为准。正式目标不使用零返回 probe。"
+    },
+    {
+      "id": "squirrel.upstream-table-provider",
+      "category": "third_party_provider",
+      "ownership": "upstream Squirrel / AVS glue",
+      "status": "open",
+      "summary": "TableObject 构造和普通取值仅声明，不能把上游运算符视作自写游戏方法。",
+      "anchors": [
+        {
+          "path": "matching/lang_squirrel3.1/class_object.hpp",
+          "contains": "bool get(const Value &, Value &);"
+        },
+        {
+          "path": "matching/lang_squirrel3.1/class_object.hpp",
+          "contains": "TableObject(Shared *, int);"
+        }
+      ],
+      "evidence": [
+        {
+          "path": "matching/review-candidates/round10/squirrel-type-getters/README.md",
+          "contains": "Squirrel v3.1"
+        }
+      ],
+      "closure": "锁定正式上游版本、许可证及游戏差异，分别确认真实构造/取值提供方，再独立完整静态比较和链接；不执行脚本或 VM。"
+    },
+    {
+      "id": "squirrel.local-type-views",
+      "category": "abi_representation",
+      "ownership": "AVS/Squirrel and upstream interface",
+      "status": "boundary_documented",
+      "summary": "局部小类承载已知 type getter，SquirrelAPI 局部游戏函数表是探针表示，不是完整类恢复。",
+      "anchors": [
+        {
+          "path": "matching/lang_squirrel3.1/model.cpp",
+          "contains": "struct ClosureObject {"
+        },
+        {
+          "path": "matching/lang_squirrel3.1/model.cpp",
+          "contains": "struct NativeClosureObject {"
+        },
+        {
+          "path": "matching/lang_squirrel3.1/model.cpp",
+          "contains": "SquirrelAPI::SquirrelAPI() {"
+        }
+      ],
+      "evidence": [
+        {
+          "path": "matching/review-candidates/round10/squirrel-type-getters/README.md",
+          "contains": "两个方法尚未进固定220路径规范"
+        }
+      ],
+      "closure": "先以正式上游完整类和实际游戏 ABI 独立对照，再有证据切换探针表示；现有已匹配 getter 不重算，不从占位恢复运行时。"
+    },
+    {
+      "id": "cgs.link-probe-methods",
+      "category": "probe_provider_unresolved",
+      "ownership": "AVS/CGS; 接口提供者待确认",
+      "status": "open",
+      "summary": "CGS compile、compileFile、primary、cgsPeek 四项公开探针只提供非 LTCG 链接替身；生产提供者归属待证，不等于真实完整 VM。",
+      "anchors": [
+        {
+          "path": "matching/lang_cgs/support.cpp",
+          "contains": "int API::compile(const char *) {"
+        },
+        {
+          "path": "matching/lang_cgs/support.cpp",
+          "contains": "int API::compileFile(const char *) {"
+        },
+        {
+          "path": "matching/lang_cgs/support.cpp",
+          "contains": "Operation *ParserCalls::primary(Operation *) {"
+        },
+        {
+          "path": "matching/lang_cgs/support.cpp",
+          "contains": "extern \"C\" int __fastcall cgsPeek(Lexical *) {"
+        }
+      ],
+      "evidence": [
+        {
+          "path": "matching/lang_cgs/probe_types.hpp",
+          "contains": "Shared declarations for the model and the non-LTCG link probe."
+        },
+        {
+          "path": "matching/lang_cgs/support.cpp",
+          "contains": "This file is only compiled for the function probes"
+        }
+      ],
+      "closure": "仅在独立许可的真实提供方和普通边界已明确后区分项目自有与外部；各自验证完整静态证据、旧异常不退化，正式目标不依赖替身。本清单不实施脚本执行、解析器或 VM 恢复。"
+    },
+    {
+      "id": "fileparser.script-api-views",
+      "category": "source_organization",
+      "ownership": "AVS/FileParser and host ABI",
+      "status": "open",
+      "summary": "三个不同全局 ScriptApi 局部视图共享或关联宿主接口；分对象探针可成立，拟合并单程序时需统一 ABI 或区分合法局部类型。",
+      "anchors": [
+        {
+          "path": "matching/fileparser_sq/lifetime.cpp",
+          "contains": "struct ScriptApi {\n    void *reserved00[29];"
+        },
+        {
+          "path": "matching/fileparser_sq/rowlife.cpp",
+          "contains": "struct ScriptApi {\n    void *beforeTop[29];"
+        },
+        {
+          "path": "matching/fileparser_sq/csv_api.hpp",
+          "contains": "struct ScriptApi {\n    void *unused000[26];"
+        }
+      ],
+      "evidence": [
+        {
+          "path": "matching/fileparser_sq/lifetime.cpp",
+          "contains": "extern ScriptApi *squirrel;"
+        },
+        {
+          "path": "matching/fileparser_sq/rowlife.cpp",
+          "contains": "extern ScriptApi *squirrel;"
+        },
+        {
+          "path": "matching/fileparser_sq/csv_api.hpp",
+          "contains": "script layout"
+        }
+      ],
+      "closure": "确认同一实际提供者及已用签名，采用同一 ABI 头或明确不同局部类型；保留分对象/独立链接相关普通检查，不能因命名合并增加历史匹配。"
+    },
+    {
+      "id": "system.host-service-abi",
+      "category": "external_abi",
+      "ownership": "System / external host services",
+      "status": "boundary_documented",
+      "summary": "System 显示、循环、计时、索引、目录等接口仅展示宿主使用的部分 ABI；不是所有未用槽都欠实现。",
+      "anchors": [
+        {
+          "path": "matching/system/core.cpp",
+          "contains": "struct IndexReader : IUnknown {"
+        },
+        {
+          "path": "matching/system/core.cpp",
+          "contains": "struct IndexService : IUnknown {"
+        },
+        {
+          "path": "matching/system/core.cpp",
+          "contains": "struct DirectoryService : IUnknown {"
+        },
+        {
+          "path": "matching/system/model.cpp",
+          "contains": "struct Display : IUnknown {"
+        },
+        {
+          "path": "matching/system/model.cpp",
+          "contains": "struct GameLoop : IUnknown {"
+        },
+        {
+          "path": "matching/system/model.cpp",
+          "contains": "struct Timing : IUnknown {"
+        },
+        {
+          "path": "matching/system/model.cpp",
+          "contains": "struct SyncService : IUnknown {"
+        },
+        {
+          "path": "matching/system/model.cpp",
+          "contains": "struct RenderService : IUnknown {"
+        }
+      ],
+      "evidence": [
+        {
+          "path": "matching/system/model.cpp",
+          "contains": "extern __declspec(dllimport) unsigned __stdcall timeGetTime();"
+        }
+      ],
+      "closure": "保留明确外部 ABI 边界；若需扩大，只按真实提供者的已使用签名与普通调用验证，不凭 SDK 猜未用槽。"
+    },
+    {
+      "id": "random.script-host-duplication",
+      "category": "source_organization",
+      "ownership": "AVS/Random and host ABI",
+      "status": "open",
+      "summary": "函数探针及独立链接各有相同的 ScriptService 声明，脚本注册已共享；这是维护重复而非已证运行错误。",
+      "anchors": [
+        {
+          "path": "matching/random/interfaces.hpp",
+          "contains": "struct ScriptService : Unknown {"
+        },
+        {
+          "path": "matching/random/linked/interfaces.hpp",
+          "contains": "struct ScriptService : Unknown {"
+        },
+        {
+          "path": "matching/random/linked/script.cpp",
+          "contains": "#include \"script_registration.hpp\""
+        }
+      ],
+      "evidence": [
+        {
+          "path": "matching/random/script_registration.hpp",
+          "contains": "#pragma once"
+        }
+      ],
+      "closure": "确认两编译入口确属同一宿主接口，抽共享头后同时保留两种实际比较入口；不重复计已整段比较的算法。"
+    },
+    {
+      "id": "plang.class-probe-structure",
+      "category": "source_organization",
+      "ownership": "AVS/PLang and probe",
+      "status": "boundary_documented",
+      "summary": "Instance→PLangVM 宏与 commands.cpp 包装明确服务于 RTTI/虚表，zero/fail 槽语义仍开放；不能当业务类名或已证新实现。",
+      "anchors": [
+        {
+          "path": "matching/plang/commands.cpp",
+          "contains": "#define Instance PLangVM"
+        },
+        {
+          "path": "matching/plang/commands.cpp",
+          "contains": "parameter types and the semantics of individual slots remain open."
+        },
+        {
+          "path": "matching/plang/linked/handler.cpp",
+          "contains": "#include \"commands.cpp\""
+        }
+      ],
+      "evidence": [
+        {
+          "path": "matching/plang/linked/handler.cpp",
+          "contains": "preserve native RTTI and vtable order."
+        }
+      ],
+      "closure": "真实类名、基类与正常已用调用有证据后可恢复一致源级组织并保留独立 probe；未知槽保留已知返回，不按名称增加功能。"
+    },
+    {
+      "id": "build.probe-vs-product",
+      "category": "build_boundary",
+      "ownership": "matching workflow and CI",
+      "status": "boundary_documented",
+      "summary": "独立函数 probe、全映像链接、来源复审和宿主合成是不同层；候选目录分类澄清尚未纳入固定规范。",
+      "anchors": [
+        {
+          "path": "matching/functions.py",
+          "contains": "Only the model sources get /GL. The opaque support object resolves names"
+        },
+        {
+          "path": "matching/link_avs.py",
+          "contains": "Shared inputs are regular source files, never a function-probe output or a snapshot."
+        },
+        {
+          "path": "matching/source_review.py",
+          "contains": "Never approves source."
+        },
+        {
+          "path": ".github/workflows/dot-avs-ordinary-fixtures.yml",
+          "contains": "AVS ordinary fixtures (synthetic)"
+        }
+      ],
+      "evidence": [
+        {
+          "path": "matching/review-candidates/round7/overlay-category/README.md",
+          "contains": "普通候选方案目录继续保持在固定规范之外。"
+        }
+      ],
+      "closure": "各门保持独立，公开源码索引/目录检查不可替代历史复编，诊断目标不运行；分类候选需另行授权及验证，不自动变成规范。"
+    },
+    {
+      "id": "audio.provider-and-numeric-abi",
+      "category": "external_provider",
+      "ownership": "AVS/Audio and XAudio2/platform",
+      "status": "open",
+      "summary": "公开源只确定 XAudio2 家族和 Voice ABI 视图，历史 DLL/具体版本/动态获取路径未证；已验证数值接口的 audioLoopCount 在当前公开材料仅为候选声明，真实提供者未知。",
+      "anchors": [
+        {
+          "path": "matching/audio_xa2/model.cpp",
+          "contains": "struct VoiceOps {"
+        },
+        {
+          "path": "matching/audio_xa2/model.cpp",
+          "contains": "extern \"C\" int currentStream;"
+        },
+        {
+          "path": "matching/review-candidates/round9/previous-minimal-sources/numeric-status-definitions.inc",
+          "contains": "extern \"C\" int audioLoopCount;"
+        }
+      ],
+      "evidence": [
+        {
+          "path": "notes/01-engine-layout.md",
+          "contains": "audio_xa2.avs"
+        },
+        {
+          "path": "matching/review-candidates/round9/previous-minimal-sources/README.md",
+          "contains": "两个普通数值状态函数"
+        }
+      ],
+      "closure": "凭获准真实 import/loader 或普通接口提供者证据确认符号、版本及 ABI。由外部提供者实现的功能不要求项目自写；独立链接普通数值接口且旧范围不退化；不处理音乐或其他资源。"
+    },
+    {
+      "id": "upstream.text-libraries",
+      "category": "third_party_provider",
+      "ownership": "upstream FreeType, ICU / AVS glue",
+      "status": "open",
+      "summary": "FreeType 仅有部分 ABI views；ICU major71部分包装和公开release-71-1普通getter证据不等同整库或原版本完全一致。",
+      "anchors": [
+        {
+          "path": "matching/font_ft/model.cpp",
+          "contains": "Partial public FreeType x86 records; only the observed fields are modeled."
+        },
+        {
+          "path": "matching/transcoder_icu/model.cpp",
+          "contains": "ucnv_convert_71"
+        },
+        {
+          "path": "matching/transcoder_icu/model.cpp",
+          "contains": "struct IcuStringView {"
+        }
+      ],
+      "evidence": [
+        {
+          "path": "notes/01-engine-layout.md",
+          "contains": "FreeType"
+        },
+        {
+          "path": "notes/01-engine-layout.md",
+          "contains": "ICU 71"
+        },
+        {
+          "path": "docs/DEVELOPMENT.md",
+          "contains": "FreeType | 2.10.4"
+        },
+        {
+          "path": "matching/review-candidates/round6/font-metrics/README.md",
+          "contains": "FreeType 官方结构定义"
+        },
+        {
+          "path": "matching/review-candidates/round9/icu-length-verification/README.md",
+          "contains": "ICU 71.1"
+        }
+      ],
+      "closure": "分别锁定官方来源、许可证、真实配置及实际库归属，独立整库+AVS glue链接并保留旧记录；既有部分函数/候选getter不得重复计算。"
+    },
+    {
+      "id": "fileparser.external-instance-provider",
+      "category": "external_abi",
+      "ownership": "AVS/FileParser and external file-service provider",
+      "status": "boundary_documented",
+      "summary": "Csv 和 FileInstance 是外部文件服务对象的公共 ABI 视图，普通 openCsv 取得 provider 输出；未见实现体不是项目欠写的 getter。",
+      "anchors": [
+        {
+          "path": "matching/fileparser_sq/csv_instance.hpp",
+          "contains": "struct Csv {"
+        },
+        {
+          "path": "matching/fileparser_sq/index_ref.hpp",
+          "contains": "struct FileInstance {"
+        },
+        {
+          "path": "matching/fileparser_sq/open_csv.cpp",
+          "contains": "files->lookup(st_filepath, &p_csv)"
+        }
+      ],
+      "evidence": [
+        {
+          "path": "matching/fileparser_sq/index_ref.hpp",
+          "contains": "Shared ABI of the owner retained by an indexed CSV instance."
+        },
+        {
+          "path": "matching/fileparser_sq/open_csv.cpp",
+          "contains": "extern FileService *files;"
+        }
+      ],
+      "closure": "确认实际文件服务提供者和已使用普通签名及独立链接边界；保留未使用槽声明，不按缺少本地对象实现虚构功能，不执行目标。"
+    },
+    {
+      "id": "host.shared-reserved-services",
+      "category": "external_abi",
+      "ownership": "shared AVS host ABI and KeyBuffer host provider",
+      "status": "boundary_documented",
+      "summary": "公共 AllocationService/Logger、KeyBuffer WindowService 中明示未使用宿主槽；它们是保留 ABI，不是自有生产缺口。",
+      "anchors": [
+        {
+          "path": "matching/avs_abi.hpp",
+          "contains": "struct AllocationService : IUnknown {"
+        },
+        {
+          "path": "matching/avs_abi.hpp",
+          "contains": "virtual void reserved4() = 0;"
+        },
+        {
+          "path": "matching/avs_abi.hpp",
+          "contains": "struct Logger : IUnknown {"
+        },
+        {
+          "path": "matching/keybuffer/linked/interfaces.hpp",
+          "contains": "struct WindowService : Unknown {"
+        },
+        {
+          "path": "matching/keybuffer/linked/interfaces.hpp",
+          "contains": "virtual void* handle() = 0;"
+        }
+      ],
+      "evidence": [
+        {
+          "path": "matching/avs_abi.hpp",
+          "contains": "modeled only at the observed ABI."
+        }
+      ],
+      "closure": "若扩展已使用接口，确认实际宿主提供者、已用调用签名及普通合同，经独立比较后再澄清；未使用的外部保留槽可持续作为明示边界，无需自写或猜名称。"
+    },
+    {
+      "id": "input.mapper-unused-behavior",
+      "category": "abi_representation",
+      "ownership": "AVS/InputMapper and host ABI",
+      "status": "boundary_documented",
+      "summary": "IMapper unused10/11 是未命名的 ABI 声明，自有 InputMapper 已有固定失败返回；不是支持桩，不能凭名称补功能。",
+      "anchors": [
+        {
+          "path": "matching/input/devices.hpp",
+          "contains": "virtual int unused10(int) = 0;"
+        },
+        {
+          "path": "matching/input/devices.hpp",
+          "contains": "virtual int unused11(int) = 0;"
+        },
+        {
+          "path": "matching/input/devices.hpp",
+          "contains": "int unused10(int) override {\n        return 0x80004005;"
+        },
+        {
+          "path": "matching/input/devices.hpp",
+          "contains": "int unused11(int) override {\n        return 0x80004005;"
+        }
+      ],
+      "evidence": [
+        {
+          "path": "matching/input/devices.hpp",
+          "contains": "class InputMapper : public AVS::GameInput::IMapper {"
+        }
+      ],
+      "closure": "仅凭新的真实普通调用与已知返回语义证据才澄清 ABI 名称；已有模型行为保留并做固定比较。不得视为缺失生产方法或重复计算。"
+    }
+  ]
+}

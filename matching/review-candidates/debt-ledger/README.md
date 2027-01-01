@@ -1,0 +1,17 @@
+# 公开占位与提供者边界索引（代表性）
+
+`ledger.json` 是初始代表性索引（28 个稳定 ID），并非全工程占位数、原版恢复清单或历史匹配统计。记录范围包括模式候选、诊断链接替身、宿主/第三方 ABI 与未证实的生产提供者。不能因为支持体返回零、名称是 reserved/unused、或公共声明没有方法体，就推断生产功能一定缺失或要求项目自写。真正提供者须按项目自有、外部 ABI/库分别确认；合法 probe 和未使用的外部槽可以是永久边界。
+
+当前记录中的公开源码/证据 marker 已对固定公开提交 `d4855cd590ff6cb117c798bd7f880fe027a479d0` 分别检查。该 ref 是人工/独立公开核对的记录，并不是下方 linter 自证的结果，也不代表以后本地文件一定来自该 Git 树。
+
+状态：`open` 尚需证据；`pending` 有模型但完整历史比较未闭合；`verified_candidate` 独立验收但未合入规范；`boundary_documented` 有意的 ABI/测试/构建边界；`closed` 仅指本条所述范围，须另附公开关闭证据。Closed marker 存在不等于客观关闭，仍需独立人工核对实际证据及适用固定验收，不由 linter 代替。
+
+## 本地只读 marker-presence linter
+
+```sh
+python3 -IB /path/to/ledger-directory/verify.py --root /path/to/repository
+# 可选：与明确提供的前版账本核对旧稳定 ID 是否被删除
+python3 -IB /path/to/ledger-directory/verify.py --root /path/to/repository --previous /path/to/prior-ledger.json
+```
+
+只读检查引用文件、精确文本 marker、基本字段、重复 ID 及 closed 的独立证据 marker。不写源、不执行目标、不合并候选、不访问网络或 Git；默认 **没有** 跨版本防删除检查，必须实际传入 `--previous` 才检查旧 ID。CI 若要保证公开 ref 和历史 ID 连续性，须在 linter 之外明确校验实际 checkout 与固定公开提交，并提供前一账本；本目录未安装这样的 CI 门。合法 probe 应隔离于正式目标；真实候选需独立授权、完整历史对照和复审，不能将 marker 检查当作字节验收或源码晋升。
