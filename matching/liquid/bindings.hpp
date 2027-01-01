@@ -37,7 +37,7 @@ __forceinline void bind(Vm vm, const char *name, ScriptCallback callback) {
     scriptApi()->pushRoot(vm);
     scriptApi()->pushString(vm, name, -1);
     scriptApi()->pushClosure(vm, callback, 0);
-    scriptApi()->newSlot(vm, -3, 0);
+    scriptApi()->newSlot(vm, -3, 0); // Status ignored; failure may leave registration operands.
     scriptApi()->pop(vm, 1);
 }
 
@@ -56,7 +56,7 @@ int __cdecl getDynamicCountCallback(Vm);
 int __cdecl getStaticCountCallback(Vm);
 int __cdecl setActiveAreaCallback(Vm);
 int __cdecl setPauseCallback(Vm);
-
+// The current return value cannot signal bind failure to the initializer.
 int registerScript() {
     auto vm = scriptApi()->rootVm();
     bind(vm, LIQUID_VALUE(plotName), plotCallback);
@@ -232,7 +232,7 @@ int __cdecl getStaticCountCallback(Vm vm) {
     scriptApi()->pushInteger(vm, kind2Count);
     return 1;
 }
-
+// Arity alone does not establish valid float writes, integer range, or synchronization with worker reads.
 int __cdecl setActiveAreaCallback(Vm vm) {
     if (scriptApi()->top(vm) != 5)
         return scriptApi()->error(vm, LIQUID_VALUE(activeAreaError));
