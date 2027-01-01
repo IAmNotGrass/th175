@@ -13,7 +13,10 @@
 | FreeType | 2.10.4，与原版 font_ft 相同 | `tools/prepare_freetype.py`，归档 SHA-256 固定 |
 | GIFLIB | 6.1.3 | `tools/prepare_giflib.py`，归档 SHA-256 固定 |
 | glslang、SPIRV-Tools、SPIRV-Headers、SPIRV-Cross | `tools/build_web_shaders.py` 里固定的提交 | 首次构建时按固定 SHA-256 取归档 |
-| SDL3、libogg、libvorbis | Emscripten 的 port（SDL 3.4.2） | 随 SDK |
+| SDL3、libogg、libvorbis（Web） | Emscripten 的 port（SDL 3.4.2） | 随 SDK |
+| SDL3（Linux 32 位） | 官方 SDL 3.4.16 开发头；Arch `lib32-sdl3-3.4.16-1` 运行库 | `tools/prepare_sdl3.py` 仅准备运行库；开发头另行从同版本官方发行包取得。可用 `python3 tools/check_sdl3_headers.py <SDL3/SDL_version.h>` 核对所选头文件声明的版本；不能证明编译器实际 include 路径或运行时加载的库。 |
+
+Linux 的 [SDL 3.4.16 官方发行](https://github.com/libsdl-org/SDL/releases/tag/release-3.4.16) 与 Web port 属于不同平台的依赖版本，不需要统一。Arch 发行包及其签名需按发行方的信任链验证；上述头文件检查不代替归档完整性或签名核对。该工具是独立的头文件检查，按表中的普通 `python3` 命令运行，不是构建步骤。
 
 这些源码默认在 `work/vendor/`；`TH175_VENDOR` 可指向别处，例如另一份工作树已经准备好的目录。
 

@@ -42,7 +42,7 @@ python3 -I tools/run_entry_probe.py --title
 python3 -I tools/run_entry_probe.py --play 录像.rpy
 ```
 
-需要 32 位工具链和 `work/vendor` 下的 SDL3、Squirrel 3.1、FreeType 2.10.4、GIFLIB（[开发与构建](docs/DEVELOPMENT.md)）。所有写入在 `work/`，不碰 Steam 安装目录里的存档。
+需要 32 位工具链、SDL3 3.4.16 的开发头及同版 32 位运行库，以及 `work/vendor` 下的 Squirrel 3.1、FreeType 2.10.4、GIFLIB（[开发与构建](docs/DEVELOPMENT.md)）。所有写入在 `work/`，不碰 Steam 安装目录里的存档。
 
 ## 分析笔记
 
