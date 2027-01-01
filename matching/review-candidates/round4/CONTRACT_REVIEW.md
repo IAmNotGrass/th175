@@ -84,3 +84,11 @@ InputMapper::pressed 同时使用按键状态过滤与 keyState；两条具体�
 | D15 random seed（两份源配对） | 23 / 35 / 0 | 22 | script seed |
 
 七项均实际退出 1，两次均拒绝。未进一步链接失败候选，不假设其完整映像行为；源码仍是已经匹配的历史模型。这些候选具体的失败路径在可移植、安全的行为设计轨道上仍有价值，但不能成为兼容性通过的依据。此验收不把发现的原有不安全前提自动判为历史建模错误，也没有关闭对应的原台账项目。
+
+### D19 独立源绑定特征验证
+
+固定公开提交 `02b56486b8a9ca28ea79fd3eef7e89bdb02d1e5d` 中的 5 个 Git blob，主审重新读取并运行源绑定模型，121/121 通过：48 个正常可选输出、16 个缺失映射不写输出、48 个正常单边界字段更新、1 个 setter 缺失映射、8 个脚本包装借用/独立持有/map 销毁的假设。该工具从 C++ 实际赋值和调用参数位置严格提取四元组关系，两条生命期假设明确分开；它不是实际宿主模型，不运行旧的无效回调或未定义行为，也不证明 VM 的对象持有行为、resource region/image 副作用或真实脚本可达性。D19 仍退回，下一证据为真实 host setInstance 持有契约及脚本生命周期。
+
+```
+python3 -IB matching/review-candidates/round4/test_d19_bounds.py FIXED_PUBLIC_CHECKOUT/matching/tilemap
+```
