@@ -1,5 +1,5 @@
 {
-  "base_public_commit": "ca347f317b6089b04f6576018ee59b30a71f839b",
+  "base_public_commit": "588fe3a8e88536c31f1e0933adf697c40f825f0b",
   "files": [
     {
       "path": "matching/audio_xa2/model.cpp",
@@ -47,11 +47,11 @@
     },
     {
       "path": "matching/composition/frames.hpp",
-      "blob": "01af082aa03957a6d213918ae236f290b1119650"
+      "blob": "cfe7ff5ad42eb803203058bd3880bf4697b1df10"
     },
     {
       "path": "matching/composition/model.cpp",
-      "blob": "465277c33d1150caeb3e02fa9d8e9bd0dbee8d91"
+      "blob": "89373ef0633ed3cc38b68fc791ed59a57757315c"
     },
     {
       "path": "matching/composition/reference.hpp",
