@@ -74,9 +74,10 @@ def valid_sha256(value):
     return isinstance(value, str) and re.fullmatch(r"[0-9a-fA-F]{64}", value) is not None
 
 
-def validate_relocations(row, *, exception=False):
+def validate_relocations(row, *, exception=False, candidate=False):
     """Check recorded relocation shapes, not actual symbol resolution or object bytes."""
     refs = row.get("relocations")
+    extent = row["built_size"] if candidate else row["size"]
     require(isinstance(refs, list), "重定位结果清单无效")
     offsets = set()
     for ref in refs:
@@ -93,7 +94,7 @@ def validate_relocations(row, *, exception=False):
                 isinstance(symbol, list) and len(symbol) == 2
                 and isinstance(symbol[0], str) and bool(symbol[0]) and type(symbol[1]) is int,
                 "重定位符号字段无效")
-        require(type(offset) is int and 0 <= offset <= row["size"] - 4
+        require(type(offset) is int and 0 <= offset <= extent - 4
                 and offset not in offsets, "重定位偏移无效或重复")
         offsets.add(offset)
 
@@ -178,6 +179,10 @@ def expected_inventory(report, module, config, registry_data):
     excluded = report["excluded_pending"]
     require(isinstance(excluded, list) and excluded in ([], expected_excluded),
             "待定项排除清单不一致")
+    if "selection" in report:
+        require(report["selection"] in ("default", "include-pending")
+                and excluded == (expected_excluded if report["selection"] == "default" else []),
+                "比较范围标记与待定项排除清单不一致")
     disabled = set(pending if excluded else ())
     # The producer registers mapped aliases before applying its pending selection.
     mapped_aliases = opts.get("map_aliases", {})
@@ -321,6 +326,14 @@ def validate_exception_sharing(report, config, owner_names):
                 "共享异常节与独立目标范围或摘要不一致")
 
 
+def normalize_steps(build):
+    for step in build["steps"]:
+        # Only the temporary source directory in the deterministic MSVC path map varies.
+        step["command"] = [r"/pathmap:<temp>=C:\model"
+                           if re.fullmatch(r"/pathmap:Z:\\[^=]+=C:\\model", arg) else arg
+                           for arg in step["command"]]
+
+
 def read_build(directory):
     report = json.loads((directory / "report.json").read_bytes())
     require(report["kind"] == "mapped-function-comparison" and report["passed"] is True
@@ -332,11 +345,7 @@ def read_build(directory):
         build = unit["build"]
         require(unit["passed"] is True and build.get("steps") and "prebuilt" not in build,
                 "需要实际构建记录，不能用预编译对象复查代替")
-        for step in build["steps"]:
-            # Only the temporary source directory in the deterministic MSVC path map varies.
-            step["command"] = [r"/pathmap:<temp>=C:\model"
-                               if re.fullmatch(r"/pathmap:Z:\\[^=]+=C:\\model", arg) else arg
-                               for arg in step["command"]]
+        normalize_steps(build)
     return report
 
 
@@ -433,6 +442,225 @@ def prepare(first, second, root=ROOT):
         checked(x, digest)
         checked(y, digest)
     return a, sources, cfg
+
+
+def diagnostic_rows(report):
+    """Validate complete ordinary/mapped report records without treating failures as passes."""
+    totals = dict.fromkeys(COUNTERS, 0)
+    groups = []
+    for label in ("results", "mapped_bodies"):
+        rows = report.get(label, [] if label == "mapped_bodies" else None)
+        require(isinstance(rows, list) and (rows or label != "results"), "诊断结果清单无效")
+        seen = {}
+        end = -1
+        for row in sorted(rows, key=lambda entry: result_key(entry)[1]):
+            key = result_key(row)
+            _, start, size, kind, _ = key
+            require(key not in seen, "重复诊断结果")
+            if label == "results":
+                require(start >= end, "诊断普通结果地址重复或重叠")
+                end = start + size
+            built, identical = row.get("built_size"), row.get("identical")
+            difference, first = row.get("differing_bytes"), row.get("first_difference")
+            cand, ref = row.get("candidate_sha256"), row.get("reference_sha256")
+            require(type(built) is int and built >= 0 and type(identical) is bool
+                    and type(difference) is int and valid_sha256(cand) and valid_sha256(ref),
+                    "诊断结果字段无效")
+            if identical:
+                require(built == size and difference == 0 and first is None and cand == ref,
+                        "诊断相同记录矛盾")
+            else:
+                gap = abs(built - size)
+                require(cand != ref and type(first) is int and 0 <= first <= min(built, size)
+                        and first < max(built, size) and max(gap, 1) <= difference <= max(size, built)
+                        and ((first == min(built, size) and gap > 0 and difference == gap)
+                             or (first < min(built, size) and
+                                 gap < difference <= gap + min(built, size) - first)),
+                        "诊断不同记录矛盾")
+            handlers = row.get("unverified_handlers")
+            if "unverified_handlers" in row:
+                require(kind in ("plugin", "crt") and isinstance(handlers, list) and bool(handlers)
+                        and all(isinstance(h, str) and h.startswith("__ehhandler$") for h in handlers)
+                        and handlers == sorted(set(handlers)), "诊断未核查处理器记录无效")
+            verified = identical and "unverified_handlers" not in row
+            validate_relocations(row, candidate=True)
+            seen[key] = (row, verified)
+            if label == "results" and verified:
+                if kind in ("plugin", "crt"):
+                    totals[kind + "_functions"] += 1
+                totals[kind + "_bytes"] += size
+        groups.append(seen)
+    for field, value in totals.items():
+        require(type(report.get(field)) is int and report[field] == value, f"诊断结果计数不一致: {field}")
+    return tuple(groups)
+
+
+def diagnostic_exceptions(report, config, registry_data):
+    """Check inclusive declared EH rows/status; not actual byte or relocation resolution."""
+    entries = [*config.get("exception_sections", []), *config.get("pending_exception_sections", [])]
+    if not entries:
+        require("exception_sections" not in report, "未声明的诊断异常节")
+        return ()
+    registry = read_registry(registry_data)
+    names = {symbol: row[3] for symbol, row in registry.items()}
+    names.update({alias: alias for alias in config.get("ltcg", {}).get("map_aliases", {})})
+    units = {symbol: unit for unit, spec in config.get("clang_units", {}).items()
+             for symbol in spec["functions"]}
+    expected = {}
+    for entry in entries:
+        owner = entry["owner"]
+        for region in ("code", "data"):
+            key = (units.get(owner, "model"), names[owner], region)
+            require(key not in expected, "重复诊断异常节登记")
+            expected[key] = (entry[region], entry[region + "_size"])
+    eh = report.get("exception_sections", {})
+    require(type(eh.get("passed")) is bool and isinstance(eh.get("results"), list),
+            "缺少诊断异常节记录")
+    found = set()
+    totals = {"code": 0, "data": 0}
+    failed = []
+    for row in eh["results"]:
+        key = (row.get("unit", "model"), row["owner"], row["region"])
+        require(key in expected and key not in found, "诊断异常节清单不一致")
+        found.add(key)
+        require(isinstance(row["rva"], str) and re.fullmatch(r"0x[0-9a-fA-F]+", row["rva"])
+                and type(row["size"]) is int and row["size"] > 0
+                and (int(row["rva"], 16), row["size"]) == expected[key]
+                and isinstance(row["symbol"], str) and bool(row["symbol"])
+                and type(row["handler_offset"]) is int and type(row["identical"]) is bool,
+                "诊断异常节字段不符")
+        offsets = row.get("difference_offsets")
+        cand, ref = row.get("candidate_sha256"), row.get("reference_sha256")
+        require(isinstance(offsets, list) and
+                all(type(off) is int and 0 <= off < row["size"] for off in offsets)
+                and offsets == sorted(set(offsets)) and valid_sha256(cand) and valid_sha256(ref)
+                and row["identical"] == (not offsets) == (cand == ref), "诊断异常节结果矛盾")
+        validate_relocations(row, exception=True)
+        if row["identical"]:
+            if "shared_with" not in row:
+                totals[row["region"]] += row["size"]
+        else:
+            failed.append(key)
+    require(found == set(expected), "遗漏诊断异常节")
+    require(eh["passed"] == (not failed), "诊断异常节状态矛盾")
+    for region, total in totals.items():
+        require(type(eh.get(region + "_bytes")) is int and eh[region + "_bytes"] == total,
+                "诊断异常节计数不一致")
+    return tuple(sorted(failed))
+
+
+def read_pending_build(directory):
+    report = json.loads((directory / "report.json").read_bytes())
+    require(report.get("kind") == "mapped-function-comparison"
+            and report.get("selection") == "include-pending" and report.get("excluded_pending") == []
+            and type(report.get("passed")) is bool
+            and report.get("scope") in ("plugin-only", "crt-and-plugin"), "需要显式含待定项的构建记录")
+    for unit in [report, *report.get("clang_units", {}).values(), *report.get("debug_units", {}).values()]:
+        build = unit["build"]
+        require(type(unit.get("passed")) is bool and build.get("steps") and "prebuilt" not in build,
+                "诊断需要实际构建记录，不能用预编译对象")
+        normalize_steps(build)
+    return report
+
+
+def diagnostic_artifacts(report, cfg):
+    files = {"model.iobj" if cfg.get("ltcg") else "model.obj": report["object_sha256"]}
+    for kind in ("clang_units", "debug_units"):
+        for name, unit in report.get(kind, {}).items():
+            files[name + ".obj"] = unit["object_sha256"]
+    if "map_sha256" in report["build"]:
+        files["probe.map"] = report["build"]["map_sha256"]
+    return files
+
+
+def prepare_pending(first, second, pending_first, pending_second, root=ROOT):
+    """Four distinct reports; inclusive evidence is a separate, nonapproving diagnostic."""
+    directories = (first, second, pending_first, pending_second)
+    require(all(not x.samefile(y) for i, x in enumerate(directories) for y in directories[:i]),
+            "诊断需要四个不同构建目录")
+    baseline, _, cfg = prepare(first, second, root)
+    module = local(root, baseline["module"])
+    registry_data = checked(module / "symbols.csv", baseline["symbols_sha256"])
+    # Legacy baseline scope is inferred only from a nonempty exact excluded list.
+    require(baseline.get("selection") == "default" or
+            ("selection" not in baseline and bool(baseline["excluded_pending"])),
+            "需要默认范围的回归报告")
+    declared_pending = [*cfg.get("ltcg", {}).get("pending", cfg.get("pending", [])),
+                        *cfg.get("pending_crt", [])]
+    registered = read_registry(registry_data)
+    require(baseline["excluded_pending"] == [registered[sym][3] for sym in declared_pending], "默认报告待定项排除清单不符")
+    a, b = read_pending_build(pending_first), read_pending_build(pending_second)
+    require(a == b, "两份含待定项的诊断报告不一致")
+    for field in ("module", "snapshot", "snapshot_sha256", "config_sha256", "symbols_sha256",
+                  "object_sha256", "build"):
+        require(a.get(field) == baseline.get(field), f"诊断来源与默认报告不一致: {field}")
+    for kind in ("clang_units", "debug_units"):
+        before, after = baseline.get(kind, {}), a.get(kind, {})
+        require(set(before) == set(after), "诊断子单元清单不一致")
+        for unit in before:
+            require({k: v for k, v in before[unit].items() if k != "passed"} ==
+                    {k: v for k, v in after[unit].items() if k != "passed"}, "诊断子单元来源不一致")
+    rows = diagnostic_rows(a)
+    require(tuple(set(group) for group in rows) == expected_inventory(a, module, cfg, registry_data),
+            "诊断结果清单与完整登记不一致")
+    eh_failures = diagnostic_exceptions(a, cfg, registry_data)
+    any_row_failure = any(not verified for group in rows for _, verified in group.values())
+    child_statuses = []
+    for kind in ("clang_units", "debug_units"):
+        for name, unit in a.get(kind, {}).items():
+            verified = [state for group in rows for key, (_, state) in group.items() if key[0] == name]
+            require(verified and unit["passed"] == all(verified), "诊断子单元状态矛盾")
+            child_statuses.append(unit["passed"])
+    child_failure = not all(child_statuses)
+    def exception_keys(report):
+        return {(row.get("unit", "model"), row["owner"], row["region"]): row
+                for row in report.get("exception_sections", {}).get("results", [])}
+    old_eh, current_eh = exception_keys(baseline), exception_keys(a)
+    require(set(old_eh) <= set(current_eh), "诊断缺少原有异常节")
+    for key, previous in old_eh.items():
+        row = current_eh[key]
+        require(row["reference_sha256"] == previous["reference_sha256"]
+                and (not row["identical"] or row == previous), "诊断原有异常节证据矛盾")
+    require(a["passed"] == (not (any_row_failure or eh_failures or child_failure)), "诊断总状态矛盾")
+    files = diagnostic_artifacts(a, cfg)
+    require(files == diagnostic_artifacts(baseline, cfg), "诊断产物清单不一致")
+    for name, digest in files.items():
+        paths = [local(directory, name) for directory in directories]
+        require(all(not x.samefile(y) for i, x in enumerate(paths) for y in paths[:i]),
+                f"诊断重复使用同一产物 {name}")
+        for path in paths[2:]:
+            checked(path, digest)
+    outcomes = []
+    for label, old_rows, current in zip(("ordinary", "mapped"),
+                                       (baseline["results"], baseline.get("mapped_bodies", [])), rows):
+        old = {result_key(row): row for row in old_rows}
+        require(set(old) <= set(current), "诊断缺少原有回归结果")
+        for key, (row, verified) in current.items():
+            previous = old.get(key)
+            if previous is not None:
+                require(row["reference_sha256"] == previous["reference_sha256"], "诊断参考摘要不一致")
+                status = "unchanged-pass" if verified and row == previous else "accepted-regression"
+            else:
+                status = "pending-matched" if verified else "pending-failed"
+            outcomes.append((label, key, status))
+    # An unexpected change in a previously accepted row is never converted into approval.
+    return a["module"], a["passed"], tuple(outcomes), eh_failures
+
+
+def pending_card(module, reported_passed, outcomes, eh_failures):
+    lines = [f"# {module} 待定项诊断（非源码批准）",
+             f"含待定项比较记录：{'通过' if reported_passed else '未通过'}。",
+             "只核对报告登记与一致性，不重算字节、不独立验证重定位或构建过程。",
+             "新增相同结果仍待独立复审，不替换默认回归记录。"]
+    if any(status == "accepted-regression" for _, _, status in outcomes):
+        lines.append("原有回归项有变化，不可视为通过。")
+    for category, key, status in outcomes:
+        unit, _, _, kind, name = key
+        if status != "unchanged-pass":
+            lines.append(f"- {category}/{unit}/{kind}: {name} — {status}")
+    for unit, owner, region in eh_failures:
+        lines.append(f"- 异常节 {unit}/{owner}/{region} — failed")
+    return "\n".join(lines)
 
 
 def card(report, sources, cfg):

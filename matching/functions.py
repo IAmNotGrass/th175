@@ -50,6 +50,11 @@ def registry(stream, extent):
     return rows
 
 
+def selection_mode(crt_only, include_pending):
+    return ("crt-only-include-pending" if crt_only and include_pending else
+            "crt-only" if crt_only else "include-pending" if include_pending else "default")
+
+
 def select_functions(rows, pending, crt_only, include_pending, additional_crt=(), *, pending_crt=()):
     """Keep the default regression set separate from named work in progress."""
     if any(rows.get(name, {}).get("kind") != "plugin" for name in pending):
@@ -668,6 +673,7 @@ def main():
         scope_name = "plugin-only"
     report = dict(kind="mapped-function-comparison", module=args.module, snapshot=config["snapshot"],
                   scope=scope_name,
+                  selection=selection_mode(args.crt_only, args.include_pending),
                   excluded_pending=excluded, config_sha256=digest(config_bytes),
                   snapshot_sha256=digest(image), symbols_sha256=digest(symbols),
                   object_sha256=digest(obj), build=build,

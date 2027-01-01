@@ -127,3 +127,13 @@ getindex 与 rowget 使用同一个公开 C 链接变量 fileScript，却此前�
 独立 Windows x86 Clang 两个编译单元 `-O1/-O2` LLVM IR 前后完全相同；未经优化的名义结构 IR 变化但 `-O0` x86 汇编相同。主审核对新 view 大小、12 个槽位偏移和实际调用签名的静态断言通过。两次真实历史 MSVC 默认 28 个插件函数、88 条登记结果全部通过，原 workflow review 0、两份实际候选与当前规范基线完整结果数组相等。其它 ScriptApi 不同视图仍需证据后再处理，不称所有 ODR 问题已解决，不新增历史匹配范围。
 
 授权本地的 debug_headers 中 getindex 与 rowget 在已有 index_ref.hpp 基础上各追加 file_index_script.hpp。恢复历史源时同时采用该提交中已公开的 `matching/script_abi.toml`（这是公开接口清单，不是私有 project/module/link 配置）；源限定白名单仍不复制任何 TOML，原本地私有配置保持分离。
+
+## 待定比较中的原失败不得被改写
+
+真实函数比较记录现加明确的选择标记（默认、含待定或已有 CRT 选项），不改变任何原比较范围与生产编译条件。新增独立只读诊断入口，不放宽严格默认源码复审、不将含待定失败转换为通过。要求两个独立已校验默认报告以及两个独立含待定报告，核对来源/对象/构建、完整普通/映射/异常节、多份报告一致性以及原通过项是否有回归。新相同结果也仍需独立源码复审。
+
+```
+python3 -IB matching/workflow.py pending MODULE DEFAULT1 DEFAULT2 PENDING1 PENDING2
+```
+
+主审实际复跑 59 项公开合成门禁/CLI 测试通过，并在授权本地从公开当前源真实独立双编默认、双编含待定共八个模块。VSpace、Composition、Graphics、Squirrel、Audio、Liquid、CGS 七个诊断均正确保留原失败，退出 1、无原通过项回归，分别显示 2、9、4、6、3、3、5 个普通待定失败；另显示已登记失败异常节。Random 无待定失败，诊断记录退出 0、没有原通过项回归，但依旧是诊断而非源码批准。四份报告及 private source/config/toolchain 只留授权临时环境，不上传。实际历史静态证据范围不增加。

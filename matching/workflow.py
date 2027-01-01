@@ -35,7 +35,8 @@ def brief(module, contract, root=ROOT):
         lines += ["- 已登记编译单元包括 " + "、".join(f"`{unit}`" for unit in units),
                   f"- 以 `{module}/module.toml` 和 `symbols.csv` 为准，另查辅助文件、头文件及编译器摘要。",
                   f"- 在两个新目录分别运行 `python3 -IB matching/functions.py --module {module} --out 新目录`。",
-                  "- 另查 `--include-pending`。逐项对照两次结果，保留原有差异，禁止缩小登记范围。"]
+                  "- 另在两个新目录加入 `--include-pending`。逐项对照两次结果，保留原有差异，禁止缩小登记范围。",
+                   f"- 使用 `python3 -IB matching/workflow.py pending {module} 默认一 默认二 待定一 待定二` 提取非批准诊断。"]
     else:
         lines.append("- 只有链接流程，没有登记函数双编入口。")
     if (folder / "linked/link.toml").is_file():
@@ -81,7 +82,17 @@ def main():
     accept.add_argument("first", type=Path)
     accept.add_argument("second", type=Path)
     accept.add_argument("--compiler", default="clang++")
+    pending = actions.add_parser("pending")
+    pending.add_argument("module", choices=[n for n in modules if (ROOT / n / "symbols.csv").is_file()])
+    for name in ("first", "second", "pending_first", "pending_second"):
+        pending.add_argument(name, type=Path)
     args = parser.parse_args()
+    if args.action == "pending":
+        result = source_review.prepare_pending(args.first, args.second, args.pending_first, args.pending_second)
+        if result[0] != args.module:
+            raise ValueError("诊断报告与申请模块不同")
+        print(source_review.pending_card(*result))
+        return int(not result[1] or any(row[2] == "accepted-regression" for row in result[2]))
     contract = load(script_abi.CONTRACT)
     if args.action == "plan":
         script_abi.inventory(ROOT, contract)
@@ -92,7 +103,7 @@ def main():
 
 if __name__ == "__main__":
     try:
-        main()
+        sys.exit(main())
     except (OSError, subprocess.TimeoutExpired, ValueError, KeyError, TypeError, AttributeError) as exc:
         sys.exit(f"无法生成工作记录，{exc}")
 

@@ -6,6 +6,9 @@ on:
       - "matching/prepare_local_overlay.py"
       - "matching/test_prepare_local_overlay.py"
       - "matching/public_source_manifest.json"
+      - "matching/functions.py"
+      - "matching/workflow.py"
+      - "matching/test_pending_workflow.py"
       - "matching/source_review.py"
       - "matching/test_source_review.py"
       - "matching/project.py"
@@ -43,6 +46,8 @@ jobs:
           persist-credentials: false
       - name: Source evidence validation (synthetic fixtures)
         run: python3 -IB -m unittest discover -s matching -p test_source_review.py -v
+      - name: Separate pending diagnostics (synthetic fixtures)
+        run: python3 -IB -m unittest discover -s matching -p test_pending_workflow.py -v
       - name: Generic project comparison (synthetic fixtures)
         run: python3 -IB -m unittest discover -s matching -p test_project.py -v
       - name: Generic build evidence and PE metadata (synthetic fixtures)

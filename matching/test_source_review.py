@@ -118,6 +118,179 @@ class ReviewTests(unittest.TestCase):
         build["standard_library_unit"]["name"] = "standard.cpp"
         review.main_source_identity(self.module, cfg, build)
 
+    def pending_pair(self, *, matching=False):
+        self.report["selection"] = "default"
+        self.save()
+        self.pending_dirs = [self.root / name for name in ("three", "four")]
+        for path in self.pending_dirs:
+            path.mkdir()
+            (path / "model.obj").write_bytes(b"obj")
+        self.pending_report = deepcopy(self.report)
+        self.pending_report.update(selection="include-pending", excluded_pending=[], passed=matching)
+        row = dict(self.pending_report["results"][0], name="unverified", rva="0x20", size=2,
+                   built_size=2, identical=matching, first_difference=None if matching else 1,
+                   differing_bytes=0 if matching else 1)
+        if not matching:
+            row["candidate_sha256"] = sha256(b"different").hexdigest()
+        else:
+            self.pending_report.update(plugin_functions=2, plugin_bytes=3)
+        self.pending_report["results"].append(row)
+        self.save_pending()
+
+    def save_pending(self):
+        for path in self.pending_dirs:
+            (path / "report.json").write_text(json.dumps(self.pending_report))
+
+    def prepare_pending(self):
+        return review.prepare_pending(*self.dirs, *self.pending_dirs, self.root)
+
+    def test_failed_pending_is_diagnostic_not_pass(self):
+        self.pending_pair()
+        result = self.prepare_pending()
+        self.assertFalse(result[1])
+        self.assertIn("pending-failed", [row[2] for row in result[2]])
+        self.assertIn("未通过", review.pending_card(*result))
+        self.assertIn("非源码批准", review.pending_card(*result))
+        self.assertNotIn("pending-failed", review.card(*self.prepare()))
+        with self.assertRaises(ValueError):
+            review.prepare(*self.pending_dirs, self.root)
+
+    def test_matching_pending_remains_nonapproval(self):
+        self.pending_pair(matching=True)
+        result = self.prepare_pending()
+        self.assertTrue(result[1])
+        self.assertIn("pending-matched", [row[2] for row in result[2]])
+        self.assertIn("仍待独立复审", review.pending_card(*result))
+
+    def test_explicit_selection_also_binds_strict_default_inventory(self):
+        self.report["selection"] = "include-pending"
+        self.save()
+        with self.assertRaisesRegex(ValueError, "范围标记"):
+            self.prepare()
+        self.report["selection"] = "crt-only"
+        self.save()
+        with self.assertRaisesRegex(ValueError, "范围标记"):
+            self.prepare()
+        self.report["selection"] = "default"
+        self.save()
+        self.prepare()
+
+    def test_pending_pair_needs_selection_and_full_inventory(self):
+        self.pending_pair()
+        self.pending_report["selection"] = "default"
+        self.save_pending()
+        with self.assertRaisesRegex(ValueError, "显式"):
+            self.prepare_pending()
+        self.pending_report["selection"] = "include-pending"
+        self.pending_report["results"].pop()
+        self.pending_report["passed"] = True
+        self.save_pending()
+        with self.assertRaisesRegex(ValueError, "完整登记"):
+            self.prepare_pending()
+
+    def test_pending_pair_rejects_status_and_counter_contradictions(self):
+        self.pending_pair()
+        for field, value in (("passed", True), ("plugin_functions", 2)):
+            original = self.pending_report[field]
+            self.pending_report[field] = value
+            self.save_pending()
+            with self.assertRaises(ValueError):
+                self.prepare_pending()
+            self.pending_report[field] = original
+
+    def test_pending_failed_length_and_hash_shape(self):
+        self.pending_pair()
+        row = self.pending_report["results"][1]
+        for field, value in (("differing_bytes", 0), ("first_difference", 2),
+                             ("candidate_sha256", row["reference_sha256"]), ("built_size", -1),
+                             ("first_difference", True)):
+            original = row[field]
+            row[field] = value
+            self.save_pending()
+            with self.assertRaisesRegex(ValueError, "诊断"):
+                self.prepare_pending()
+            row[field] = original
+        row.update(built_size=3, first_difference=2, differing_bytes=1)
+        self.save_pending()
+        self.prepare_pending()
+
+    def test_pending_relocations_use_candidate_length(self):
+        self.pending_pair()
+        row = self.pending_report["results"][1]
+        row.update(built_size=6, first_difference=2, differing_bytes=4,
+                   relocations=[dict(offset=2, symbol="x", type="REL32")])
+        self.save_pending()
+        self.prepare_pending()
+        row["relocations"][0]["offset"] = 3
+        self.save_pending()
+        with self.assertRaisesRegex(ValueError, "偏移"):
+            self.prepare_pending()
+
+    def test_pending_handler_failure_is_not_matched_bytes_only_pass(self):
+        self.pending_pair(matching=True)
+        row = self.pending_report["results"][1]
+        row["unverified_handlers"] = ["__ehhandler$x"]
+        self.pending_report.update(plugin_functions=1, plugin_bytes=1, passed=False)
+        self.save_pending()
+        result = self.prepare_pending()
+        self.assertIn("pending-failed", [r[2] for r in result[2]])
+        self.assertFalse(result[1])
+
+    def test_pending_baseline_regression_remains_visible(self):
+        self.pending_pair(matching=True)
+        row = self.pending_report["results"][0]
+        row.update(identical=False, first_difference=0, differing_bytes=1,
+                   candidate_sha256=sha256(b"changed").hexdigest())
+        self.pending_report.update(plugin_functions=1, plugin_bytes=2, passed=False)
+        self.save_pending()
+        self.assertIn("accepted-regression", [r[2] for r in self.prepare_pending()[2]])
+
+    def test_pending_pair_requires_same_build_and_distinct_artifacts(self):
+        self.pending_pair()
+        self.pending_report["build"]["source_sha256"] = "0" * 64
+        self.save_pending()
+        with self.assertRaisesRegex(ValueError, "来源"):
+            self.prepare_pending()
+        self.pending_report["build"] = deepcopy(self.report["build"])
+        self.save_pending()
+        path = self.pending_dirs[0] / "model.obj"
+        path.unlink()
+        path.hardlink_to(self.dirs[0] / "model.obj")
+        with self.assertRaisesRegex(ValueError, "重复使用"):
+            self.prepare_pending()
+
+    def test_pending_rejects_split_diagnostics(self):
+        self.pending_pair()
+        self.pending_report["results"][1]["first_difference"] = 0
+        (self.pending_dirs[1] / "report.json").write_text(json.dumps(self.pending_report))
+        with self.assertRaisesRegex(ValueError, "不一致"):
+            self.prepare_pending()
+
+    def test_pending_eh_valid_failure_and_missing_record(self):
+        data = (self.module / "symbols.csv").read_bytes()
+        digest = sha256(b"x").hexdigest()
+        cfg = {"pending_exception_sections": [dict(owner="unverified", code=0x100, data=0x200,
+                                                   code_size=4, data_size=4)]}
+        base = dict(owner="unverified", symbol="sym", size=4, handler_offset=0, relocations=[],
+                    candidate_sha256=digest, reference_sha256=digest, difference_offsets=[], identical=True)
+        code = dict(base, region="code", rva="0x100", identical=False, difference_offsets=[0],
+                    candidate_sha256=sha256(b"y").hexdigest())
+        record = dict(exception_sections=dict(passed=False, code_bytes=0, data_bytes=4,
+                                             results=[code, dict(base, region="data", rva="0x200")]))
+        self.assertEqual(review.diagnostic_exceptions(record, cfg, data), (("model", "unverified", "code"),))
+        record["exception_sections"]["results"].pop()
+        with self.assertRaisesRegex(ValueError, "遗漏"):
+            review.diagnostic_exceptions(record, cfg, data)
+
+    def test_pending_mapped_failure_not_counted_but_not_hidden(self):
+        self.pending_pair(matching=True)
+        row = dict(self.pending_report["results"][1], name="alias", identical=False,
+                   differing_bytes=1, first_difference=0, candidate_sha256=sha256(b"z").hexdigest())
+        self.pending_report["mapped_bodies"] = [row]
+        current = review.diagnostic_rows(self.pending_report)
+        self.assertFalse(next(iter(current[1].values()))[1])
+        self.assertEqual(self.pending_report["plugin_functions"], 2)
+
     def test_shared_build(self):
         with self.assertRaises(ValueError):
             review.prepare(self.dirs[0], self.dirs[0], self.root)
