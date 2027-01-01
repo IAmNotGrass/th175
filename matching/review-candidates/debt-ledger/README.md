@@ -18,4 +18,4 @@ python3 -IB /path/to/ledger-directory/verify.py --root /path/to/repository
 python3 -IB /path/to/ledger-directory/verify.py --root /path/to/repository --previous /path/to/prior-ledger.json
 ```
 
-只读检查引用文件、精确文本 marker、基本字段、重复 ID 及 closed 的独立证据 marker。不写源、不执行目标、不合并候选、不访问网络或 Git；默认 **没有** 跨版本防删除检查，必须实际传入 `--previous` 才检查旧 ID。CI 若要保证公开 ref 和历史 ID 连续性，须在 linter 之外明确校验实际 checkout 与固定公开提交，并提供前一账本；本目录未安装这样的 CI 门。合法 probe 应隔离于正式目标；真实候选需独立授权、完整历史对照和复审，不能将 marker 检查当作字节验收或源码晋升。
+只读检查引用文件、精确文本 marker、基本字段、重复 ID 及 closed 的独立证据 marker。不写源、不执行目标、不合并候选、不访问网络或 Git；默认 **没有** 跨版本防删除检查，必须实际传入 `--previous` 才检查旧 ID。仓库现有只读 CI 在指定分支的相关 push 上校验 checkout HEAD 与 push 事件一致，并与存在的各直接父提交及 push-before 账本比较稳定 ID；历史来源不可用时失败，只有确无旧账本时才执行不带 `--previous` 的 lint。此门不覆盖所有分支或完整历史，也不独立验证各条记录中的人工审查 ref、客观关闭或源码验收。合法 probe 应隔离于正式目标；真实候选需独立授权、完整历史对照和复审，不能将 marker 检查当作字节验收或源码晋升。
