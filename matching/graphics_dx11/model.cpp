@@ -330,7 +330,7 @@ struct PixelShaderState {
     }
     IUnknown *shader;
     ShaderBytes bytes;
-    IUnknown *fifth;
+    Buffer *fifth;
     bool enabled;
     alignas(4) char mutex[48];
 };
@@ -480,8 +480,8 @@ int PixelShader::slot9() {
     // The historical call sequence publishes the new buffer before resize/write, without checking either status.
     Buffer *buffer = new Buffer();
     state->fifth = buffer;
-    static_cast<Buffer *>(state->fifth)->resize(state->bytes.last - state->bytes.first, 0);
-    static_cast<Buffer *>(state->fifth)->write(data, state->bytes.last - state->bytes.first);
+    state->fifth->resize(state->bytes.last - state->bytes.first, 0);
+    state->fifth->write(data, state->bytes.last - state->bytes.first);
     state->enabled = false;
     if (previous)
         previous->release();
