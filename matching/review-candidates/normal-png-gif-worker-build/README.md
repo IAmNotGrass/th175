@@ -22,3 +22,19 @@
 本次证明该公开独立 Worker 可用正常工具链编译和链接，不使用游戏资源。没有运行生成的程序，也没有验证图像解码的运行行为、整游戏构建或历史文件字节一致。
 
 不计新增历史字节匹配。
+
+## 独立浏览器运行验收（同日补充）
+
+另使用上表原有的两个产物和未修改的公开 Worker 包装器，在官方 Chrome for Testing 159.0.8154.112 headless Chromium 中执行三个普通用例。浏览器 sandbox 保持启用；HTTP 服务仅绑定本机 loopback；输入由测试脚本自行生成。
+
+- 1×1 RGBA PNG：输出 `[17, 93, 201, 255]`。
+- 同一 PNG 声明错误的 2×1 尺寸：返回 `null`。
+- 1×1 GIF89a：输出 `[23, 118, 201, 255]`。
+
+三个用例实际通过（退出码 0）。可用安装了 Python Playwright、具有正常 sandbox 的 Chromium 环境重跑：
+
+```sh
+python tools/test_image_worker_browser.py --decoder-dir <独立解码器产物目录>
+```
+
+也可通过 `--browser-executable` 指定已安装的 Chromium。测试不需要任何游戏文件、原始图像、多帧 GIF 或原版运行环境；仅覆盖上述独立 Worker 行为，不计新增历史字节匹配。
