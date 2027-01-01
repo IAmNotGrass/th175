@@ -113,10 +113,13 @@ node tools/test_web_original_shaders.mjs --game /path/to/th175
 | FreeType 对象缓存路径与内容 | [3193281f](https://github.com/IAmNotGrass/th175/commit/3193281fac1ed2fa10d28c643ab343ba6da7ec01)：一项合成改名与内容变化夹具未触发重编，共 22/23。 | [e2545e56](https://github.com/IAmNotGrass/th175/commit/e2545e565c41952fa0a5821a6f8d7d58ddb0487b)：改用结构化指纹及 schema 3；对象回归 23/23，另复跑源码缓存 11/11；未编译真实依赖。 |
 | FreeType 对象缓存源码路径 | [ab43952f](https://github.com/IAmNotGrass/th175/commit/ab43952f320988bad286b904b9c77e2b07f4ca92)：三项新的相对或绝对路径合成夹具未触发重编；独立自写 C 源码的真实 GCC 编译亦复用了带旧源码路径的对象。 | [d0f9655d](https://github.com/IAmNotGrass/th175/commit/d0f9655d3a83bf441e000749517668efc3550fd6)：路径拼写与工作目录参与摘要，schema 4；对象 26/26、源码 11/11；同一独立 GCC 夹具确认对象包含新源码路径。未编译真实 FreeType。 |
 | FreeType 对象缓存恢复 | [89ab887d](https://github.com/IAmNotGrass/th175/commit/89ab887d1919815509ece82604123c2ac212c025)：损坏 JSON 元数据令普通重试提前失败；新增合成链接用例未满足保留要求。 | [2f2e24ff](https://github.com/IAmNotGrass/th175/commit/2f2e24ff91b6e75bde4536b23d2b61b2f01a5585)：普通损坏记录按未命中重编，读取 I/O 错误仍报告，已有记录链接保留且不读取；对象 30/30、源码 11/11，均为自写夹具。 |
+| 独立着色器工具构建目录 | [2f2e24ff](https://github.com/IAmNotGrass/th175/commit/2f2e24ff91b6e75bde4536b23d2b61b2f01a5585)：独立自写 C 静态库在同一 CMake 目录从自写工具链配置 A 切换 B 后（两包装器均转发同一宿主 GCC），生成命令和实际编译仍用 A。 | [266c6d33](https://github.com/IAmNotGrass/th175/commit/266c6d330cd5943a1f8b07654af5b5beae5916a8)：不同选定 SDK 路径使用各自 CMake 目录，保留旧缓存；同一自写库证明 B 使用 B，前置 7/7、发布 10/10、源码缓存 16/16；未构建真实 SDK 或着色器。 |
 
 [普通辅助工具 CI](https://github.com/IAmNotGrass/th175/actions/runs/53196356135/job/164733171563) 已实际通过帧计时两种优化及输入 14/14、SDL 13/13、着色器前置 5/5；[独立依赖缓存 CI](https://github.com/IAmNotGrass/th175/actions/runs/53196082068) 已实际通过 SDL 缓存 9、FreeType 源码缓存 10、对象缓存 18、GIFLIB 缓存 4 项。表格记录各修复当次的本地验收；两条 CI 链接记录后续相应流水线的远端验收。结论仅适用于所列普通范围，不是完整项目运行验收或历史字节匹配进度。
 
 上述两项更新后的[独立依赖缓存 CI](https://github.com/IAmNotGrass/th175/actions/runs/53199607712) 已实际通过四组，共 49 项普通合成测试；路径修复后的[远端同一流水线](https://github.com/IAmNotGrass/th175/actions/runs/53200341298) 四组同样全部通过，共 52 项；[缓存恢复更新后](https://github.com/IAmNotGrass/th175/actions/runs/53201627024) 四组再度全部通过，共 56 项。普通测试不增加历史覆盖。
+
+[不同 SDK 路径修复后的普通辅助工具 CI](https://github.com/IAmNotGrass/th175/actions/runs/53202096844) 已实际通过帧计时、输入、独立 SDL 头检查及三组着色器工具普通回归。该结果不表示真实 SDK 或完整项目已构建。
 
 ### 普通工程尚待验收
 
