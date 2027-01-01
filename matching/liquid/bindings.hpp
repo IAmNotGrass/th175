@@ -49,39 +49,34 @@ __forceinline void bind(Vm vm, const char *name, ScriptCallback callback) {
 }
 
 void __stdcall externalVelocity(float, float, float, float, float, float);
-int __cdecl plotCallback(Vm);
-int __cdecl generateDynamicCallback(Vm);
-int __cdecl generateStaticCallback(Vm);
-int __cdecl hitTestCallback(Vm);
-int __cdecl hitCountCallback(Vm);
-int __cdecl externalVelocityCallback(Vm);
-int __cdecl killCallback(Vm);
-int __cdecl setWorldMetricsCallback(Vm);
-int __cdecl clearDynamicsCallback(Vm);
-int __cdecl clearStaticsCallback(Vm);
-int __cdecl getDynamicCountCallback(Vm);
-int __cdecl getStaticCountCallback(Vm);
-int __cdecl setActiveAreaCallback(Vm);
-int __cdecl setPauseCallback(Vm);
+// Keep callback declarations and registration order in one list.
+#define LIQUID_SCRIPT_BINDINGS(X) \
+    X(plotName, plotCallback) \
+    X(generateDynamicName, generateDynamicCallback) \
+    X(generateStaticName, generateStaticCallback) \
+    X(hitTestName, hitTestCallback) \
+    X(hitCountName, hitCountCallback) \
+    X(externalVelocityName, externalVelocityCallback) \
+    X(killName, killCallback) \
+    X(setWorldMetricsName, setWorldMetricsCallback) \
+    X(clearDynamicsName, clearDynamicsCallback) \
+    X(clearStaticsName, clearStaticsCallback) \
+    X(getDynamicCountName, getDynamicCountCallback) \
+    X(getStaticCountName, getStaticCountCallback) \
+    X(setActiveAreaName, setActiveAreaCallback) \
+    X(setPauseName, setPauseCallback)
+#define LIQUID_DECLARE_BINDING(name, callback) int __cdecl callback(Vm);
+LIQUID_SCRIPT_BINDINGS(LIQUID_DECLARE_BINDING)
+#undef LIQUID_DECLARE_BINDING
 // The current return value cannot signal bind failure to the initializer.
 int registerScript() {
     auto vm = scriptApi()->rootVm();
-    bind(vm, LIQUID_VALUE(plotName), plotCallback);
-    bind(vm, LIQUID_VALUE(generateDynamicName), generateDynamicCallback);
-    bind(vm, LIQUID_VALUE(generateStaticName), generateStaticCallback);
-    bind(vm, LIQUID_VALUE(hitTestName), hitTestCallback);
-    bind(vm, LIQUID_VALUE(hitCountName), hitCountCallback);
-    bind(vm, LIQUID_VALUE(externalVelocityName), externalVelocityCallback);
-    bind(vm, LIQUID_VALUE(killName), killCallback);
-    bind(vm, LIQUID_VALUE(setWorldMetricsName), setWorldMetricsCallback);
-    bind(vm, LIQUID_VALUE(clearDynamicsName), clearDynamicsCallback);
-    bind(vm, LIQUID_VALUE(clearStaticsName), clearStaticsCallback);
-    bind(vm, LIQUID_VALUE(getDynamicCountName), getDynamicCountCallback);
-    bind(vm, LIQUID_VALUE(getStaticCountName), getStaticCountCallback);
-    bind(vm, LIQUID_VALUE(setActiveAreaName), setActiveAreaCallback);
-    bind(vm, LIQUID_VALUE(setPauseName), setPauseCallback);
+#define LIQUID_BIND_ONE(name, callback) bind(vm, LIQUID_VALUE(name), callback);
+    LIQUID_SCRIPT_BINDINGS(LIQUID_BIND_ONE)
+#undef LIQUID_BIND_ONE
     return 0;
 }
+#undef LIQUID_SCRIPT_BINDINGS
 
 int __cdecl plotCallback(Vm vm) {
     if (scriptApi()->top(vm) != 3)

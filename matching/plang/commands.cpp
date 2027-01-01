@@ -477,38 +477,23 @@ Instance::~Instance() {
             const auto &position = *it;
             // The original copies the position before releasing its resource.
             PositionNode copy(position);
-            if (copy.resource.object) {
-                copy.resource.object->release();
-                copy.resource.object = nullptr;
-            }
+            drop(copy.resource.object);
         }
         previousPositions.clear();
         for (auto it = positions.begin(); it != positions.end(); ++it) {
             auto &position = *it;
-            if (position.resource.object) {
-                position.resource.object->release();
-                position.resource.object = nullptr;
-            }
+            drop(position.resource.object);
             for (auto jt = position.entries.begin(); jt != position.entries.end(); ++jt) {
                 auto &entry = *jt;
-                if (entry.second) {
-                    entry.second->release();
-                    entry.second = nullptr;
-                }
+                drop(entry.second);
             }
             position.entries.clear();
         }
         positions.clear();
         for (auto it = messages.begin(); it != messages.end(); ++it) {
             auto &value = it->second;
-            if (value.first) {
-                value.first->release();
-                value.first = nullptr;
-            }
-            if (value.background) {
-                value.background->release();
-                value.background = nullptr;
-            }
+            drop(value.first);
+            drop(value.background);
         }
         messages.clear();
     }
