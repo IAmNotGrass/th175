@@ -16,40 +16,34 @@ __forceinline void bindCode(Vm vm, const char *name, int value) {
     script->setSlot(vm, -3);
     script->popCount(vm, 1);
 }
-extern "C" int __cdecl scriptAssign(Vm);
-extern "C" int __cdecl scriptUnassign(Vm);
-extern "C" int __cdecl scriptState(Vm);
-extern "C" int __cdecl scriptClear(Vm);
-extern "C" int __cdecl scriptPressed(Vm);
-extern "C" int __cdecl scriptSetVibration(Vm);
-extern "C" int __cdecl scriptActiveDevice(Vm);
-extern "C" int __cdecl scriptCursorPos(Vm);
-extern "C" int __cdecl scriptGetChar(Vm);
-extern "C" int __cdecl scriptDeviceName(Vm);
-extern "C" int __cdecl scriptWaitRelease(Vm);
-extern "C" int __cdecl scriptInvalidPeriod(Vm);
-extern "C" int __cdecl scriptHoldGroupMask(Vm);
-extern "C" int __cdecl scriptHoldMaxFrame(Vm);
-extern "C" int __cdecl scriptEnableHold(Vm);
+#define INPUT_SCRIPT_CALLBACKS(X) \
+    X(nameAssign, scriptAssign) \
+    X(nameUnassign, scriptUnassign) \
+    X(nameState, scriptState) \
+    X(nameClear, scriptClear) \
+    X(namePressed, scriptPressed) \
+    X(nameSetVibration, scriptSetVibration) \
+    X(nameActiveDevice, scriptActiveDevice) \
+    X(nameCursorPos, scriptCursorPos) \
+    X(nameGetChar, scriptGetChar) \
+    X(nameDeviceName, scriptDeviceName) \
+    X(nameWaitRelease, scriptWaitRelease) \
+    X(nameInvalidPeriod, scriptInvalidPeriod) \
+    X(nameHoldGroupMask, scriptHoldGroupMask) \
+    X(nameHoldMaxFrame, scriptHoldMaxFrame) \
+    X(nameEnableHold, scriptEnableHold)
+#define DECLARE_INPUT_SCRIPT(name, callback) extern "C" int __cdecl callback(Vm);
+INPUT_SCRIPT_CALLBACKS(DECLARE_INPUT_SCRIPT)
+#undef DECLARE_INPUT_SCRIPT
+// Only the script-service pointer is checked; root VM and slot failure/stack contracts remain unverified.
 __declspec(noinline) int registerScript() {
     if (!script)
         return 0x80004005;
     Vm vm = script->rootVm();
-    bindFunction(vm, INPUT_LABEL(nameAssign), scriptAssign);
-    bindFunction(vm, INPUT_LABEL(nameUnassign), scriptUnassign);
-    bindFunction(vm, INPUT_LABEL(nameState), scriptState);
-    bindFunction(vm, INPUT_LABEL(nameClear), scriptClear);
-    bindFunction(vm, INPUT_LABEL(namePressed), scriptPressed);
-    bindFunction(vm, INPUT_LABEL(nameSetVibration), scriptSetVibration);
-    bindFunction(vm, INPUT_LABEL(nameActiveDevice), scriptActiveDevice);
-    bindFunction(vm, INPUT_LABEL(nameCursorPos), scriptCursorPos);
-    bindFunction(vm, INPUT_LABEL(nameGetChar), scriptGetChar);
-    bindFunction(vm, INPUT_LABEL(nameDeviceName), scriptDeviceName);
-    bindFunction(vm, INPUT_LABEL(nameWaitRelease), scriptWaitRelease);
-    bindFunction(vm, INPUT_LABEL(nameInvalidPeriod), scriptInvalidPeriod);
-    bindFunction(vm, INPUT_LABEL(nameHoldGroupMask), scriptHoldGroupMask);
-    bindFunction(vm, INPUT_LABEL(nameHoldMaxFrame), scriptHoldMaxFrame);
-    bindFunction(vm, INPUT_LABEL(nameEnableHold), scriptEnableHold);
+#define BIND_INPUT_SCRIPT(name, callback) bindFunction(vm, INPUT_LABEL(name), callback);
+    INPUT_SCRIPT_CALLBACKS(BIND_INPUT_SCRIPT)
+#undef BIND_INPUT_SCRIPT
+#undef INPUT_SCRIPT_CALLBACKS
 #define INPUT_KEY(name, value) bindCode(vm, INPUT_LABEL(key_##name), value);
 #include "keys.hpp"
 #undef INPUT_KEY

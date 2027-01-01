@@ -33,6 +33,13 @@ struct ScriptService : IUnknown {
 __forceinline ScriptService *scriptApi() {
     return static_cast<ScriptService *>(servicedea40);
 }
+// Getter status is intentionally not propagated; the failure contract remains under review.
+__forceinline void readFourFloatArgs(Vm vm, float &first, float &second, float &third, float &fourth) {
+    scriptApi()->getFloat(vm, 2, &first);
+    scriptApi()->getFloat(vm, 3, &second);
+    scriptApi()->getFloat(vm, 4, &third);
+    scriptApi()->getFloat(vm, 5, &fourth);
+}
 __forceinline void bind(Vm vm, const char *name, ScriptCallback callback) {
     scriptApi()->pushRoot(vm);
     scriptApi()->pushString(vm, name, -1);
@@ -142,10 +149,7 @@ int __cdecl hitCountCallback(Vm vm) {
     if (count != 4 && count != 5)
         return scriptApi()->error(vm, LIQUID_VALUE(hitCountError));
     float x, y, a, b;
-    scriptApi()->getFloat(vm, 2, &x);
-    scriptApi()->getFloat(vm, 3, &y);
-    scriptApi()->getFloat(vm, 4, &a);
-    scriptApi()->getFloat(vm, 5, &b);
+    readFourFloatArgs(vm, x, y, a, b);
     int mode = 0;
     if (count == 5)
         scriptApi()->getInteger(vm, 6, &mode);
@@ -160,10 +164,7 @@ int __cdecl killCallback(Vm vm) {
         return scriptApi()->error(vm, LIQUID_VALUE(killError));
     float x, y, a, b;
     int mode = 0;
-    scriptApi()->getFloat(vm, 2, &x);
-    scriptApi()->getFloat(vm, 3, &y);
-    scriptApi()->getFloat(vm, 4, &a);
-    scriptApi()->getFloat(vm, 5, &b);
+    readFourFloatArgs(vm, x, y, a, b);
     if (count == 6)
         scriptApi()->getInteger(vm, count, &mode);
     unsigned next = (writePosition + 1) & 0xfff;
@@ -237,10 +238,7 @@ int __cdecl setActiveAreaCallback(Vm vm) {
     if (scriptApi()->top(vm) != 5)
         return scriptApi()->error(vm, LIQUID_VALUE(activeAreaError));
     float x, y, width, height;
-    scriptApi()->getFloat(vm, 2, &x);
-    scriptApi()->getFloat(vm, 3, &y);
-    scriptApi()->getFloat(vm, 4, &width);
-    scriptApi()->getFloat(vm, 5, &height);
+    readFourFloatArgs(vm, x, y, width, height);
     areaX = float(int(x) + margin);
     areaY = float(int(y) + margin);
     screenWidth = float(int(width));
@@ -319,10 +317,7 @@ int __cdecl hitTestCallback(void *vm) {
     if (count != 4 && count != 5)
         return scriptApi()->error(vm, LIQUID_VALUE(hitTestError));
     float x, y, a, b;
-    scriptApi()->getFloat(vm, 2, &x);
-    scriptApi()->getFloat(vm, 3, &y);
-    scriptApi()->getFloat(vm, 4, &a);
-    scriptApi()->getFloat(vm, 5, &b);
+    readFourFloatArgs(vm, x, y, a, b);
     int mode = 0;
     if (count == 5)
         scriptApi()->getInteger(vm, 6, &mode);

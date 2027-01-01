@@ -17,6 +17,7 @@ namespace GameInput {
 // Slot order follows the native device tables. Unused signatures remain provisional.
 struct __declspec(novtable) IDevice : IUnknown {
     virtual int readState(void *) = 0;
+    // A pressed predicate and a state value are distinct; do not assume that their mappings coincide.
     virtual bool pressed(unsigned char) = 0;
     virtual unsigned short keyState(unsigned char) = 0;
     virtual bool enable(bool) = 0;

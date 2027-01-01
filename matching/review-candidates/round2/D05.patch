@@ -1,0 +1,32 @@
+--- a/matching/graphics_dx11/model.cpp
++++ b/matching/graphics_dx11/model.cpp
+@@ -1120,13 +1120,7 @@
+             pixel->retain();
+             if (state->constantBytes[1] >= 1) {
+                 const unsigned bytes = state->constantBytes[1];
+-                ++bufferAllocationCount;
+-                void *p;
+-                if (allocator)
+-                    p = allocator->allocate(bytes);
+-                else if (!(p = malloc(bytes)))
+-                    throw std::bad_alloc();
+-                state->data[3] = p;
++                state->data[3] = allocateBuffer(bytes);
+             }
+         }
+         auto vertex = static_cast<VertexShader *>(second);
+@@ -1138,13 +1132,7 @@
+             state->constantBytes[0] = vertex->getSecond();
+             if (state->vertexStride >= 1) {
+                 const unsigned bytes = state->constantBytes[0];
+-                ++bufferAllocationCount;
+-                void *p;
+-                if (allocator)
+-                    p = allocator->allocate(bytes);
+-                else if (!(p = malloc(bytes)))
+-                    throw std::bad_alloc();
+-                state->data[2] = p;
++                state->data[2] = allocateBuffer(bytes);
+             }
+         }
+     }
