@@ -18,6 +18,7 @@ import shlex
 import shutil
 import stat
 import subprocess
+import sys
 import tarfile
 import tempfile
 import urllib.request
@@ -144,6 +145,21 @@ def emscripten_settings(driver_script, compiler, env):
             'cflags_sha256': None if flags is None else hashlib.sha256(os.fsencode(flags)).hexdigest()}
 
 
+def gcc_has_external_includes(identity, env):
+    """Recognize the native GCC C compiler's untracked external include paths."""
+    if not sys.platform.startswith('linux'):
+        return False
+    selected = Path(identity['selected_path']).name
+    driver = Path(identity['driver_path']).name
+    gcc_name = r'gcc(?:-[0-9]+(?:\.[0-9]+)*)?'
+    if not re.fullmatch(gcc_name, selected):
+        return False
+    if not re.fullmatch(r'(?:[A-Za-z0-9_]+-linux-gnu-)?' + gcc_name, driver):
+        return False
+    effective = os.environ if env is None else env
+    return any(effective.get(name) for name in ('CPATH', 'C_INCLUDE_PATH'))
+
+
 def compiler_fingerprint(compiler, env):
     """Identify the selected compiler driver and tracked explicit SDK settings."""
     search_path = os.environ.get('PATH', os.defpath) if env is None else env.get('PATH', os.defpath)
@@ -151,6 +167,10 @@ def compiler_fingerprint(compiler, env):
     if executable is None:
         raise FileNotFoundError(f'Compiler not found: {compiler[0]}')
     identity = driver_identity(executable)
+    if gcc_has_external_includes(identity, env):
+        # These directories are outside the captured sources. Their contents
+        # may change even when the search path has not.
+        identity['gcc_external_includes'] = True
     # A Python-launched compiler such as emcc.py has an explicit driver script.
     python_driver = any(re.fullmatch(r'python(?:[0-9]+(?:\.[0-9]+)*)?(?:\.exe)?', Path(path).name.lower())
                         for path in (identity['selected_path'], identity['driver_path']))
@@ -170,7 +190,8 @@ def objects(source_root, out, compiler, env=None, jobs=8):
     arguments) into `out`; reuse them while the tracked inputs are the same."""
     out.mkdir(parents=True, exist_ok=True)
     identity = compiler_fingerprint(compiler, env)
-    cacheable = identity.get('emscripten_settings', True) is not None
+    cacheable = (identity.get('emscripten_settings', True) is not None
+                 and not identity.get('gcc_external_includes', False))
     digest = hashlib.sha256(json.dumps([CACHE_SCHEMA, compiler, identity], sort_keys=True).encode())
     for path in sorted(source_root.rglob('*')):
         if path.suffix in ('.c', '.h') and path.is_file():

@@ -5,6 +5,7 @@ import json
 import os
 from pathlib import Path
 import subprocess
+import sys
 import tempfile
 import unittest
 from unittest.mock import patch
@@ -294,6 +295,69 @@ class CompilerCacheTest(unittest.TestCase):
         self.assertIsNone(self.compile_calls[0][1])
         self.assertNotIn('EMCC_CFLAGS',self.compile_calls[1][1])
 
+
+
+    def native_gcc(self, canonical_name='x86_64-linux-gnu-gcc-14'):
+        gcc=self.a.parent/'gcc'
+        real=self.a.parent/canonical_name
+        real.write_bytes(b'ordinary synthetic compiler')
+        real.chmod(0o700)
+        gcc.symlink_to(real)
+        return ['gcc']
+
+    @unittest.skipUnless(sys.platform.startswith('linux'),'Linux GCC environment')
+    def test_gcc_nonempty_external_search_paths_do_not_cache(self):
+        compiler=self.native_gcc()
+        for name in ('CPATH','C_INCLUDE_PATH'):
+            with self.subTest(name=name):
+                self.build(self.env,compiler)
+                self.assertTrue(self.stamp().is_file())
+                count=self.compiles
+                external={**self.env,name:str(self.base/'untracked include')}
+                self.build(external,compiler);self.build(external,compiler)
+                self.assertEqual(self.compiles,count+2)
+                self.assertFalse(self.stamp().exists())
+                self.assertEqual(self.compile_calls[-2:],
+                                 [(self.expected_compile(compiler),external)]*2)
+                self.build({**self.env,name:''},compiler)
+                self.assertTrue(self.stamp().is_file())
+                self.build(self.env,compiler)
+                self.assertEqual(self.compiles,count+3)
+                self.build({**self.env,name:os.pathsep},compiler)
+                self.assertEqual(self.compiles,count+4)
+                self.assertFalse(self.stamp().exists())
+
+    @unittest.skipUnless(sys.platform.startswith('linux'),'Linux GCC environment')
+    def test_gcc_external_include_inheritance_and_explicit_environment(self):
+        compiler=self.native_gcc()
+        inherited={**self.env,'CPATH':'ordinary external include'}
+        with patch.dict(os.environ,inherited,clear=True):
+            prepare_freetype.objects(self.source,self.out,compiler,env=None,jobs=1)
+            prepare_freetype.objects(self.source,self.out,compiler,env=None,jobs=1)
+            self.assertEqual(self.compiles,2)
+            self.assertFalse(self.stamp().exists())
+            self.build(self.env,compiler);self.build(self.env,compiler)
+            self.assertEqual(self.compiles,3)
+            self.assertTrue(self.stamp().is_file())
+        self.assertEqual(self.compile_calls,[(self.expected_compile(compiler),None)]*2+
+                         [(self.expected_compile(compiler),self.env)])
+
+    @unittest.skipUnless(sys.platform.startswith('linux'),'Linux GCC environment')
+    def test_gcc_unrelated_variables_keep_normal_cache(self):
+        compiler=self.native_gcc()
+        self.build(self.env,compiler)
+        self.build({**self.env,'CPLUS_INCLUDE_PATH':'ordinary not C',
+                    'UNRELATED_FIXTURE':'ordinary unrelated'},compiler)
+        self.assertEqual(self.compiles,1)
+        self.assertTrue(self.stamp().is_file())
+
+    @unittest.skipUnless(sys.platform.startswith('linux'),'Linux GCC environment')
+    def test_unrecognized_compiler_wrapper_does_not_claim_gcc_identity(self):
+        compiler=self.native_gcc('ordinary-wrapper')
+        env={**self.env,'CPATH':'ordinary external include'}
+        self.build(env,compiler);self.build(env,compiler)
+        self.assertEqual(self.compiles,1)
+        self.assertTrue(self.stamp().is_file())
 
 if __name__ == '__main__':
     unittest.main()
