@@ -17,3 +17,9 @@ python3 -IB matching/review-candidates/round4/prepare_hardening.py plang-command
 - random-seed / random-linked-seed：普通和 linked 是配对的防护范围；只有数值读取成功才使用种子，失败保留提供者状态，不发明默认种子及 lastError 文本。
 
 各候选相互独立，不合并到当前活动源码。第 3 轮可证同义的候选仍按原验收标准推进。
+
+D08/D15 独立合成脚本实际主审复跑通过；对应种子补丁为固定公开旧基线的两份源修改，不能与当前已改变的共享注册策略无审查叠加。
+
+```sh
+python3 -IB matching/review-candidates/round4/test_d08_d15_contracts.py BASELINE_ROOT SEED_CANDIDATE_ROOT
+```

@@ -1,0 +1,26 @@
+--- a/matching/random/script.cpp
++++ b/matching/random/script.cpp
+@@ -30,7 +30,9 @@
+     script->getInstance(vm, 1, &object, nullptr);
+     if (!object) return script->error(vm, seedError);
+     unsigned value;
+-    script->integer(vm, 2, &value);
++    const int status = script->integer(vm, 2, &value);
++    if (status < 0)
++        return status;
+     const int result = object->seed(value);
+     script->pushInteger(vm, result);
+     return 1;
+--- a/matching/random/linked/script.cpp
++++ b/matching/random/linked/script.cpp
+@@ -33,7 +33,9 @@
+     script->getInstance(vm, 1, &object, nullptr);
+     if (!object) return script->error(vm, labels.seedError);
+     unsigned value;
+-    script->integer(vm, 2, &value);
++    const int status = script->integer(vm, 2, &value);
++    if (status < 0)
++        return status;
+     const int result = object->seed(value);
+     script->pushInteger(vm, result);
+     return 1;

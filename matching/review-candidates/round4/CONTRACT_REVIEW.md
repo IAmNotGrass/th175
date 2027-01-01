@@ -38,3 +38,7 @@ InputMapper::pressed 同时使用按键状态过滤与 keyState；两条具体�
 
 ### D02 静态身份补证（同轮）
 现有固定的本地跳转/外部符号登记将 registerClass 和 registerRows 分别关联 registerCsv 和 registerRows 的函数实现；rowClass 与 indexClass 的已登记全局身份相同，CSV 释放钩子的登记目标为 releaseService。故前述函数/变量别名不再是主要阻碍，剩余问题是宿主 newClass/newSlot 失败状态和持有类对象的释放时机，而非猜测哪个源函数会被调用。不发布原始地址、配置或私有报告。
+
+### D08 / D15 source-bound characterization
+
+独立合成程序直接提取当前公开 XInput/DirectInput/InputMapper 数字方法和宿主转换函数、两个随机 seed 回调。主审重新编译并运行，512 个独立数字键位组合、26 个双位正对照、5 种合法种子值前后一致及 3 个不写输出的宿主类型/候选失败路径全部通过；旧 seed 的非法路径从未执行（避免未初始化读取），编译器确实在两个旧 seed 回调发出可能未初始化的告警。D08 的 26 个见证表明物理按下且 count 读取为 1 时 raw mapping 可另指一个位；不把它作为外部原程序应该使用哪个键映射的结论。D15 新的 status 防护不设置未证明的错误文本，实际历史复验待做。脚本为本目录 `test_d08_d15_contracts.py`，须给固定旧源和配对种子候选目录。
