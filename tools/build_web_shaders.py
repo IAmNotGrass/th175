@@ -27,7 +27,26 @@ def windows_tar_member(member, path):
     return None
 
 
+def build_environment(sdk):
+    """Resolve the directly invoked tools before preparing dependency sources."""
+    if sdk is None:
+        raise ValueError('Emscripten SDK path is required')
+    emcmake = sdk / 'upstream/emscripten/emcmake.py'
+    config = sdk / '.emscripten'
+    if not emcmake.is_file():
+        raise ValueError(f'Emscripten emcmake.py missing: {emcmake}')
+    if not config.is_file():
+        raise ValueError(f'Emscripten configuration missing: {config}')
+    env = os.environ.copy()
+    env.update(EMSDK=str(sdk), EM_CONFIG=str(config))
+    cmake = shutil.which('cmake', path=env.get('PATH', os.defpath))
+    if cmake is None:
+        raise ValueError('CMake executable not found on PATH')
+    return env, str(emcmake), str(Path(cmake).absolute())
+
+
 def build(project,sdk,output):
+    env, emcmake, cmake = build_environment(sdk)
     root=Path(os.environ.get('TH175_VENDOR') or project/'work/vendor').resolve()/'shader-sources';root.mkdir(parents=True,exist_ok=True)
     directories=[]
     for name,commit,digest,archive_name in SOURCES:
@@ -52,10 +71,9 @@ def build(project,sdk,output):
                     source.extractall(staging, filter=windows_tar_member if os.name == 'nt' else 'data')
                 (Path(staging) / directory.name).replace(extraction_root / directory.name)
         directories.append(directory)
-    env=os.environ.copy();env.update(EMSDK=str(sdk),EM_CONFIG=str(sdk/'.emscripten'))
     target=project/'work/web-shader-build'
-    subprocess.run([sys.executable,str(sdk/'upstream/emscripten/emcmake.py'),'cmake','-S',str(project/'tools/web-shader'),'-B',str(target),'-G','Ninja','-DCMAKE_BUILD_TYPE=Release','-DCMAKE_CXX_FLAGS=-O2 -fwasm-exceptions','-DCMAKE_C_FLAGS=-O2 -fwasm-exceptions',f'-DGLSLANG_SOURCE={directories[0]}',f'-DCROSS_SOURCE={directories[3]}',f'-DTOOLS_SOURCE={directories[1]}',f'-DHEADERS_SOURCE={directories[2]}'],env=env,check=True)
-    subprocess.run(['cmake','--build',str(target),'--target','shader-compiler','shader-compiler-node','--parallel','4'],env=env,check=True)
+    subprocess.run([sys.executable,emcmake,cmake,'-S',str(project/'tools/web-shader'),'-B',str(target),'-G','Ninja','-DCMAKE_BUILD_TYPE=Release','-DCMAKE_CXX_FLAGS=-O2 -fwasm-exceptions','-DCMAKE_C_FLAGS=-O2 -fwasm-exceptions',f'-DGLSLANG_SOURCE={directories[0]}',f'-DCROSS_SOURCE={directories[3]}',f'-DTOOLS_SOURCE={directories[1]}',f'-DHEADERS_SOURCE={directories[2]}'],env=env,check=True)
+    subprocess.run([cmake,'--build',str(target),'--target','shader-compiler','shader-compiler-node','--parallel','4'],env=env,check=True)
     output.mkdir(parents=True,exist_ok=True)
     for name in ('shader-compiler','shader-compiler-node'):
         for suffix in ('mjs','wasm'):shutil.copyfile(target/(name+'.'+suffix),output/(name+'.'+suffix))
