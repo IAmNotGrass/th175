@@ -1,0 +1,95 @@
+--- a/matching/transcoder_icu/model.cpp
++++ b/matching/transcoder_icu/model.cpp
+@@ -141,63 +141,44 @@
+ extern const char copySrcUtf16Be[] = "UTF-16BE";
+ extern const char copySrcEuc[] = "EUC-JP";
+ extern const char copySrcJis[] = "ISO-2022-JP";
++template <bool SourceEncoding> static bool copyEncodingName(char (&name)[64], int code) {
++    switch (code) {
++    case 0:
++        strcpy_s(name, sizeof(name), SourceEncoding ? copySrcAscii : copyDstAscii);
++        return true;
++    case 932:
++        strcpy_s(name, sizeof(name), SourceEncoding ? copySrcSjis : copyDstSjis);
++        return true;
++    case 65001:
++        strcpy_s(name, sizeof(name), SourceEncoding ? copySrcUtf8 : copyDstUtf8);
++        return true;
++    case 1200:
++        strcpy_s(name, sizeof(name), SourceEncoding ? copySrcUtf16 : copyDstUtf16);
++        return true;
++    case 1201:
++        strcpy_s(name, sizeof(name), SourceEncoding ? copySrcUtf16Be : copyDstUtf16Be);
++        return true;
++    case 20932:
++        strcpy_s(name, sizeof(name), SourceEncoding ? copySrcEuc : copyDstEuc);
++        return true;
++    case 50220:
++        strcpy_s(name, sizeof(name), SourceEncoding ? copySrcJis : copyDstJis);
++        return true;
++    default:
++        return false;
++    }
++}
+ int TranscoderAPI::convert(const char *text, int length, char *buffer, int capacity, int dstCode,
+                            int srcCode) {
+     if (srcCode == 65001 && (unsigned char)text[0] == 0xef && (unsigned char)text[1] == 0xbb &&
+         (unsigned char)text[2] == 0xbf)
+         text += 3;
+     char dst[64] = {};
+-    switch (dstCode) {
+-    case 0:
+-        strcpy_s(dst, 64, copyDstAscii);
+-        break;
+-    case 932:
+-        strcpy_s(dst, 64, copyDstSjis);
+-        break;
+-    case 65001:
+-        strcpy_s(dst, 64, copyDstUtf8);
+-        break;
+-    case 1200:
+-        strcpy_s(dst, 64, copyDstUtf16);
+-        break;
+-    case 1201:
+-        strcpy_s(dst, 64, copyDstUtf16Be);
+-        break;
+-    case 20932:
+-        strcpy_s(dst, 64, copyDstEuc);
+-        break;
+-    case 50220:
+-        strcpy_s(dst, 64, copyDstJis);
+-        break;
+-    default:
++    if (!copyEncodingName<false>(dst, dstCode))
+         return 0;
+-    }
+     char src[64] = {};
+-    switch (srcCode) {
+-    case 0:
+-        strcpy_s(src, 64, copySrcAscii);
+-        break;
+-    case 932:
+-        strcpy_s(src, 64, copySrcSjis);
+-        break;
+-    case 65001:
+-        strcpy_s(src, 64, copySrcUtf8);
+-        break;
+-    case 1200:
+-        strcpy_s(src, 64, copySrcUtf16);
+-        break;
+-    case 1201:
+-        strcpy_s(src, 64, copySrcUtf16Be);
+-        break;
+-    case 20932:
+-        strcpy_s(src, 64, copySrcEuc);
+-        break;
+-    case 50220:
+-        strcpy_s(src, 64, copySrcJis);
+-        break;
+-    default:
++    if (!copyEncodingName<true>(src, srcCode))
+         return 0;
+-    }
+     int status = 0;
+     return ucnv_convert_71(dst, src, buffer, capacity, text, length, &status);
+ }
