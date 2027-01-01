@@ -109,8 +109,12 @@ node tools/test_web_original_shaders.mjs --game /path/to/th175
 | SDL 独立开发头检查 | [1ad225dc](https://github.com/IAmNotGrass/th175/commit/1ad225dccf28b717064ef51ed8e0d899a13382e9)：原 6/6；隔离 CLI 报 `ModuleNotFoundError`，尚不识别 `--include-root`。 | [5f7b1448](https://github.com/IAmNotGrass/th175/commit/5f7b144827803b54a2086b767d1b61f0bcf64662)：自写头文件及 CLI 共 13/13；生产构建入口仍未绑定开发头根。 |
 | FreeType 对象缓存 | [5f7b1448](https://github.com/IAmNotGrass/th175/commit/5f7b144827803b54a2086b767d1b61f0bcf64662)：原 12/12，但 6 个新模拟编译器测试存在失败；中间候选有 2 个配置路径别名失败。 | [6453bd9c](https://github.com/IAmNotGrass/th175/commit/6453bd9c2ee8dd385eda195d8c23dac969db0964)：对象缓存合成回归 18/18，原源码缓存 10/10。 |
 | 独立着色器工具前置检查 | [6453bd9c](https://github.com/IAmNotGrass/th175/commit/6453bd9c2ee8dd385eda195d8c23dac969db0964)：4 项新前置错误夹具触发禁止联网的 mock；独立前置检查入口尚不存在。 | [cdacd857](https://github.com/IAmNotGrass/th175/commit/cdacd8575b9d461d909998056920a9d597a9d0ec)：5/5；未执行真实下载、构建或着色器转换。 |
+| SDL / FreeType / GIFLIB 依赖缓存链接 | [2dbef389](https://github.com/IAmNotGrass/th175/commit/2dbef3897795f9ccfc83d1ddd6bb5a9c44870f2c)：三个独立合成夹具均错误接受两种不同的链接文本。 | [3193281f](https://github.com/IAmNotGrass/th175/commit/3193281fac1ed2fa10d28c643ab343ba6da7ec01)：SDL 10/10、FreeType 源码 11/11、GIFLIB 5/5，保留旧缓存及合成输入；新增链接文字夹具仅在 POSIX 平台验证。 |
+| FreeType 对象缓存路径与内容 | [3193281f](https://github.com/IAmNotGrass/th175/commit/3193281fac1ed2fa10d28c643ab343ba6da7ec01)：一项合成改名与内容变化夹具未触发重编，共 22/23。 | [e2545e56](https://github.com/IAmNotGrass/th175/commit/e2545e565c41952fa0a5821a6f8d7d58ddb0487b)：改用结构化指纹及 schema 3；对象回归 23/23，另复跑源码缓存 11/11；未编译真实依赖。 |
 
 [普通辅助工具 CI](https://github.com/IAmNotGrass/th175/actions/runs/53196356135/job/164733171563) 已实际通过帧计时两种优化及输入 14/14、SDL 13/13、着色器前置 5/5；[独立依赖缓存 CI](https://github.com/IAmNotGrass/th175/actions/runs/53196082068) 已实际通过 SDL 缓存 9、FreeType 源码缓存 10、对象缓存 18、GIFLIB 缓存 4 项。表格记录各修复当次的本地验收；两条 CI 链接记录后续相应流水线的远端验收。结论仅适用于所列普通范围，不是完整项目运行验收或历史字节匹配进度。
+
+上述两项更新后的[独立依赖缓存 CI](https://github.com/IAmNotGrass/th175/actions/runs/53199607712) 已实际通过四组，共 49 项普通合成测试；同轮不增加历史覆盖。
 
 ### 普通工程尚待验收
 
