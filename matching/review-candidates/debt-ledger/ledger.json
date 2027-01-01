@@ -1016,6 +1016,30 @@
         }
       ],
       "closure": "仅凭新的真实普通调用与已知返回语义证据才澄清 ABI 名称；已有模型行为保留并做固定比较。不得视为缺失生产方法或重复计算。"
+    },
+    {
+      "id": "fileparser.service-type-identity",
+      "category": "source_organization",
+      "ownership": "FileParser type ownership and ordinary consumer interfaces",
+      "status": "open",
+      "summary": "已发布候选仍明确保留同名 Service 类型、诊断桥及其他跨编译单元接口身份的未关闭问题；某一消费者移除冲突不代表所有消费者或普通完整链接已统一。",
+      "anchors": [
+        {
+          "path": "matching/review-candidates/fileparser-shared-script-abi/README.md",
+          "contains": "尚未闭合：`Service` 的同名不同定义"
+        },
+        {
+          "path": "matching/review-candidates/fileparser-shared-ref/README.md",
+          "contains": "其余跨编译单元的接口身份和最终完整生产链接仍待验证"
+        }
+      ],
+      "evidence": [
+        {
+          "path": "matching/review-candidates/fileparser-joint/README.md",
+          "contains": "本次不宣称原作者完整生产结构已经恢复"
+        }
+      ],
+      "closure": "确认现有消费者的类型身份与所有权，若属于同一普通接口则有单一维护定义，若不是则明确命名隔离；独立审查实际已使用接口及普通构建/链接边界。不凭其他候选的通过关闭此条，不虚构未见提供者或新增历史覆盖。"
     }
   ]
 }
