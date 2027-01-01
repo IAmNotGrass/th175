@@ -1,10 +1,12 @@
 #!/usr/bin/env python3
 """Offline SDL3 version-contract regression with synthetic header text."""
 from pathlib import Path
+import subprocess
+import sys
 import tempfile
 import unittest
 
-from check_sdl3_headers import check_header
+from check_sdl3_headers import check_header, check_include_root
 from prepare_sdl3 import SDL_VERSION, SDL_VERSION_TEXT, PACKAGES
 
 
@@ -52,6 +54,76 @@ class HeaderVersionTest(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, 'Ambiguous'):
             check_header(header)
 
+
+
+    def make_include_root(self, version=SDL_VERSION):
+        include_root = self.header.parent / 'include with space'
+        sdl = include_root / 'SDL3'
+        sdl.mkdir(parents=True)
+        (sdl / 'SDL.h').write_text('/* synthetic fixture */\n')
+        self.header = sdl / 'SDL_version.h'
+        self.write_version(version)
+        return include_root
+
+    def run_cli(self, *arguments):
+        script = Path(__file__).resolve().with_name('check_sdl3_headers.py')
+        return subprocess.run(
+            [sys.executable, '-I', '-B', str(script), *map(str, arguments)],
+            cwd=self.header.parent, capture_output=True, text=True, timeout=10)
+
+    def test_include_root_matching(self):
+        include_root = self.make_include_root()
+        self.assertEqual(check_include_root(include_root), SDL_VERSION)
+
+    def test_include_root_requires_both_headers(self):
+        include_root = self.make_include_root()
+        umbrella = include_root / 'SDL3/SDL.h'
+        umbrella.unlink()
+        with self.assertRaisesRegex(ValueError, r'lacks SDL3/SDL\.h'):
+            check_include_root(include_root)
+        umbrella.write_text('/* synthetic fixture */\n')
+        self.header.unlink()
+        with self.assertRaisesRegex(ValueError, 'lacks SDL3/SDL_version.h'):
+            check_include_root(include_root)
+
+    def test_include_root_wrong_shape(self):
+        include_root = self.make_include_root()
+        with self.assertRaisesRegex(ValueError, r'lacks SDL3/SDL\.h'):
+            check_include_root(include_root / 'SDL3')
+        with self.assertRaisesRegex(ValueError, 'not a directory'):
+            check_include_root(self.header)
+
+    def test_include_root_wrong_version(self):
+        version = (*SDL_VERSION[:2], SDL_VERSION[2] + 1)
+        include_root = self.make_include_root(version)
+        with self.assertRaises(ValueError) as found:
+            check_include_root(include_root)
+        self.assertIn(f'expected {SDL_VERSION_TEXT}', str(found.exception))
+
+    def test_isolated_cli_keeps_positional_and_accepts_root(self):
+        include_root = self.make_include_root()
+        positional = self.run_cli(self.header)
+        self.assertEqual(positional.returncode, 0, positional.stderr)
+        self.assertEqual(positional.stdout.strip(), f'SDL development header version verified: {SDL_VERSION_TEXT}')
+        root = self.run_cli('--include-root', include_root)
+        self.assertEqual(root.returncode, 0, root.stderr)
+        self.assertIn(SDL_VERSION_TEXT, root.stdout)
+        self.assertIn(str(include_root.resolve()), root.stdout)
+
+    def test_cli_requires_exactly_one_nonblank_input(self):
+        include_root = self.make_include_root()
+        for args in ((), (self.header, '--include-root', include_root),
+                     ('--include-root', ''), (' ',)):
+            with self.subTest(args=args):
+                result = self.run_cli(*args)
+                self.assertEqual(result.returncode, 2, result.stderr)
+
+    def test_cli_missing_header_exit_one(self):
+        include_root = self.make_include_root()
+        self.header.unlink()
+        result = self.run_cli('--include-root', include_root)
+        self.assertEqual(result.returncode, 1, result.stderr)
+        self.assertIn('lacks SDL3/SDL_version.h', result.stderr)
 
 if __name__ == '__main__':
     unittest.main()
