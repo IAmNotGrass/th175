@@ -6,16 +6,20 @@ The original font_ft.avs links FreeType statically; its glyph coverage matches
 round 13), so the port builds this version from source with its default
 configuration (include/freetype/config/ftmodule.h and ftoption.h as shipped).
 `objects()` compiles the library for a given compiler (the Linux host, the web
-build) and keeps the objects until the source or the command changes."""
+build) and keeps the objects until the source, command or selected compiler driver changes."""
 import argparse
 import concurrent.futures
 import hashlib
 import json
+import os
 from pathlib import Path
+import re
+import shutil
 import subprocess
 import tarfile
 import urllib.request
 
+CACHE_SCHEMA = 2
 VERSION = '2.10.4'
 SHA256 = '86a854d8905b19698bbc8f23b860bc104246ce4854dcea8e3b0fb21284f75784'
 URL = f'https://download.savannah.gnu.org/releases/freetype/freetype-{VERSION}.tar.xz'
@@ -52,23 +56,56 @@ def prepare(vendor):
     return destination
 
 
+def driver_identity(executable):
+    selected = Path(executable).absolute()
+    driver = selected.resolve(strict=True)
+    digest = hashlib.sha256()
+    with driver.open('rb') as stream:
+        while block := stream.read(1024 * 1024):
+            digest.update(block)
+    return {'selected_path': str(selected), 'driver_path': str(driver),
+            'driver_sha256': digest.hexdigest()}
+
+
+def compiler_fingerprint(compiler, env):
+    """Identify the selected compiler driver, not just its command spelling."""
+    search_path = os.environ.get('PATH', os.defpath) if env is None else env.get('PATH', os.defpath)
+    executable = shutil.which(compiler[0], path=search_path)
+    if executable is None:
+        raise FileNotFoundError(f'Compiler not found: {compiler[0]}')
+    identity = driver_identity(executable)
+    # A Python-launched compiler such as emcc.py has an explicit driver script.
+    python_driver = any(re.fullmatch(r'python(?:[0-9]+(?:\.[0-9]+)*)?(?:\.exe)?', Path(path).name.lower())
+                        for path in (identity['selected_path'], identity['driver_path']))
+    if python_driver and len(compiler) > 1 and Path(compiler[1]).suffix == '.py':
+        identity['driver_script'] = driver_identity(compiler[1])
+    version = subprocess.run([*compiler, '--version'], env=env, check=True,
+                             stdout=subprocess.PIPE, stderr=subprocess.STDOUT).stdout
+    identity['version_sha256'] = hashlib.sha256(version).hexdigest()
+    return identity
+
+
 def objects(source_root, out, compiler, env=None, jobs=8):
     """Compile SOURCES with `compiler` (a command list ending before the file
-    arguments) into `out`; reuse them while the sources and the command are the same."""
+    arguments) into `out`; reuse them while the sources and selected driver are the same."""
     out.mkdir(parents=True, exist_ok=True)
-    digest = hashlib.sha256(json.dumps(compiler).encode())
+    identity = compiler_fingerprint(compiler, env)
+    digest = hashlib.sha256(json.dumps([CACHE_SCHEMA, compiler, identity], sort_keys=True).encode())
     for path in sorted(source_root.rglob('*')):
         if path.suffix in ('.c', '.h') and path.is_file():
             digest.update(str(path.relative_to(source_root)).encode()); digest.update(path.read_bytes())
     stamp, fingerprint = out / 'freetype.json', digest.hexdigest()
     result = [out / (Path(name).stem + '.o') for name in SOURCES]
-    if stamp.is_file() and json.loads(stamp.read_text()).get('fingerprint') == fingerprint and all(p.is_file() for p in result):
+    previous = json.loads(stamp.read_text()) if stamp.is_file() else {}
+    if (previous.get('schema') == CACHE_SCHEMA and previous.get('fingerprint') == fingerprint
+            and all(p.is_file() for p in result)):
         return result
+    stamp.unlink(missing_ok=True)
     command = lambda name, obj: [*compiler, '-DFT2_BUILD_LIBRARY', '-I', str(source_root / 'include'), '-c', str(source_root / name), '-o', str(obj)]
     with concurrent.futures.ThreadPoolExecutor(jobs) as pool:
         for future in [pool.submit(subprocess.run, command(name, obj), env=env, check=True) for name, obj in zip(SOURCES, result)]:
             future.result()
-    stamp.write_text(json.dumps({'fingerprint': fingerprint, 'version': VERSION, 'compiler': compiler}, indent=2) + '\n')
+    stamp.write_text(json.dumps({'schema': CACHE_SCHEMA, 'fingerprint': fingerprint, 'version': VERSION, 'compiler': compiler}, indent=2) + '\n')
     return result
 
 
