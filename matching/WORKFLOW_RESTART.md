@@ -137,3 +137,8 @@ python3 -IB matching/workflow.py pending MODULE DEFAULT1 DEFAULT2 PENDING1 PENDI
 ```
 
 主审实际复跑 59 项公开合成门禁/CLI 测试通过，并在授权本地从公开当前源真实独立双编默认、双编含待定共八个模块。VSpace、Composition、Graphics、Squirrel、Audio、Liquid、CGS 七个诊断均正确保留原失败，退出 1、无原通过项回归，分别显示 2、9、4、6、3、3、5 个普通待定失败；另显示已登记失败异常节。Random 无待定失败，诊断记录退出 0、没有原通过项回归，但依旧是诊断而非源码批准。四份报告及 private source/config/toolchain 只留授权临时环境，不上传。实际历史静态证据范围不增加。
+
+
+## 原二十项重建技术债完成及最新固定源
+
+原定 20/20 固定抽样已全部通过；含原版风险的独立安全清单保留。最新公开固定源清单固定至 ca347f31，含 220 个 C/C++/Python 文件；已逐文件核对公共 Git tree。后续恢复使用 `--expected-count 220`，保留前文旧基线记录；尚未从新 220 清单重复整个全模块静态构建。新增 Composition 附加三条声明修正亦已完成实际独立复验。此时还未增加历史字节匹配率；进入下一阶段仅按实际结果增长。
