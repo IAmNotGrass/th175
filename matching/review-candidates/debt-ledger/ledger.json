@@ -1040,6 +1040,26 @@
         }
       ],
       "closure": "确认现有消费者的类型身份与所有权，若属于同一普通接口则有单一维护定义，若不是则明确命名隔离；独立审查实际已使用接口及普通构建/链接边界。不凭其他候选的通过关闭此条，不虚构未见提供者或新增历史覆盖。"
+    },
+    {
+      "id": "regex.host-error-boundary",
+      "category": "source_organization",
+      "ownership": "Regex business adapter and host interface; final error owner unresolved",
+      "status": "open",
+      "summary": "已发布审查区分该模块原有局部行为和外层宿主错误职责，普通布尔结果与接口错误的表达边界仍未闭合；局部验收不等于跨模块工程合同。",
+      "anchors": [
+        {
+          "path": "matching/review-candidates/round4/CONTRACT_REVIEW.md",
+          "contains": "目前模型布尔 API 无清晰异常翻译政策。"
+        }
+      ],
+      "evidence": [
+        {
+          "path": "matching/review-candidates/round5/CURRENT_DISPOSITION.md",
+          "contains": "外层宿主异常策略和非法输入安全独立。"
+        }
+      ],
+      "closure": "以独立公开的普通工程合同明确哪一层表达正常布尔结果、哪一层负责错误传递或处理，针对该边界独立复审普通验收；不猜原版具体错误行为，不改既有局部通过或历史统计。"
     }
   ]
 }
