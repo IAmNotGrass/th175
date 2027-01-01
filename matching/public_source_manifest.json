@@ -1,5 +1,5 @@
 {
-  "base_public_commit": "1a06ad36648f7a4cdef7cc68d9d8ec924790ff36",
+  "base_public_commit": "f8e0d34d43ba5e8b3dd256741d6d40d0e5340528",
   "files": [
     {
       "path": "matching/audio_xa2/model.cpp",
@@ -275,7 +275,7 @@
     },
     {
       "path": "matching/graphics_dx11/model.cpp",
-      "blob": "7b76ea6d8967fe21c34451ef7c2c3f5ef9d0f2db"
+      "blob": "57fcfc160866fa0cc6cf40387b56e4c6205241f7"
     },
     {
       "path": "matching/input/bindings.hpp",
