@@ -8,6 +8,7 @@ on:
       - "tools/test_prepare_sdl3_cache.py"
       - "tools/prepare_freetype.py"
       - "tools/test_prepare_freetype_source_cache.py"
+      - "tools/test_prepare_freetype.py"
       - "tools/prepare_giflib.py"
       - "tools/test_prepare_giflib.py"
 permissions:
@@ -26,5 +27,7 @@ jobs:
         run: python3 -IB -m unittest discover -s tools -p test_prepare_sdl3_cache.py -v
       - name: FreeType source cache (ordinary text fixtures)
         run: python3 -IB -m unittest discover -s tools -p test_prepare_freetype_source_cache.py -v
+      - name: FreeType object cache (ordinary mock compiler)
+        run: python3 -IB -m unittest discover -s tools -p test_prepare_freetype.py -v
       - name: GIFLIB source cache (ordinary text fixtures)
         run: python3 -IB -m unittest discover -s tools -p test_prepare_giflib.py -v

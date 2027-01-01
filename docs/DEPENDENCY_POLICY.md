@@ -29,5 +29,5 @@
 - **FreeType 2.10.4**：[独立普通上游编译链接](../matching/review-candidates/normal-upstream-freetype-i386/README.md) 已验证版本固定、源码未修改的现代独立配置，不代表历史或其他平台。
 - **GIFLIB 6.1.3**：官方固定归档及[准备后缓存的内容检查](https://github.com/IAmNotGrass/th175/commit/99a9f0edc2f1b0e283fa1787821901a997b6bd81) 都是必要的，不能默认缓存目录仍等同上游。
 - **SDL3**：[原生 Arch 包来源](../matching/review-candidates/normal-native-sdl-dependency-provenance/README.md) 的签名信任尚未完成；[独立 Debian 官方源码无窗口配置](../matching/review-candidates/normal-upstream-sdl3-i386/README.md) 与 Web port 的普通结果应分别看待，不相互替代。
-- **普通依赖缓存回归**：[自动回归工作流](../.github/workflows/dot-ordinary-dependency-cache.yml) 针对 SDL3、FreeType 和 GIFLIB 的缓存完整性运行 23 项独立合成文本测试；不获取或安装真实依赖包，也不验证产品或历史目标。
+- **普通依赖缓存回归**：[自动回归工作流](../.github/workflows/dot-ordinary-dependency-cache.yml) 针对 SDL3、FreeType 和 GIFLIB 的缓存完整性运行已登记的独立合成文本测试，以及 FreeType 普通编译对象缓存的模拟编译器测试；不获取或安装真实依赖包，也不验证产品或历史目标。
 - **普通原生链接**：[SDL3、FreeType、Squirrel 与 GIFLIB 的四库共同链接](../matching/review-candidates/normal-i386-all-upstream-integration/README.md) 已在同一现代 Debian i386 环境验证，仅证明所选独立配置可以共同链接，不替代所需 Arch/Windows 环境、完整项目构建、运行行为或历史字节匹配。
