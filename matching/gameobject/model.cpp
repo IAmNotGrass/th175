@@ -2011,6 +2011,10 @@ __forceinline void bindMask(Vm v, const char *key, int value) {
     script->setSlot(v, -3);
     script->popCount(v, 1);
 }
+__forceinline void getAndPopTopObject(Vm v, ScriptObject &object) {
+    script->getObject(v, -1, &object);
+    script->pop(v);
+}
 __forceinline void setupThread(Vm parent, Vm &v) {
     v = script->newThread(parent, 512);
     script->setPrint(v, printScript, printScript);
@@ -2051,11 +2055,9 @@ extern "C" int __cdecl initializeObjectBindings() {
     bindMask(vm, labels.maskMessage, 8);
     ScriptObject root, constants;
     script->pushRoot(vm);
-    script->getObject(vm, -1, &root);
-    script->pop(vm);
+    getAndPopTopObject(vm, root);
     script->pushConstants(vm);
-    script->getObject(vm, -1, &constants);
-    script->pop(vm);
+    getAndPopTopObject(vm, constants);
     // Both VM objects are retained on every iteration in the reference.
     for (int i = 0; i < 10000; i++) {
         script->addRef(vm, &root);

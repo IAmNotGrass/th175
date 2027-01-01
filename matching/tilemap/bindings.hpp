@@ -340,6 +340,18 @@ extern "C" int __cdecl createMap(Vm vm) {
     return 1;
 }
 
+#define TILE_CHIP_INDEXES(X, property, method) \
+    X(property, method, 0) \
+    X(property, method, 1) \
+    X(property, method, 2) \
+    X(property, method, 3) \
+    X(property, method, 4) \
+    X(property, method, 5) \
+    X(property, method, 6) \
+    X(property, method, 7) \
+    X(property, method, 8) \
+    X(property, method, 9)
+
 // As in writeChip, the current paths assume successful argument/instance lookup and getBounds.
 // getBounds can fail without initializing the outputs; no script error contract is established here.
 extern "C" int __cdecl readChip(Vm vm) {
@@ -375,47 +387,15 @@ extern "C" int __cdecl readChip(Vm vm) {
         script->pushInteger(vm, chip->getGroup());
     } else if (strcmp(key, labels.names.readMaskbits) == 0) {
         script->pushInteger(vm, chip->getField1());
-    } else if (strcmp(key, labels.names.readFlag0) == 0) {
-        script->pushInteger(vm, chip->getIndexed1(0));
-    } else if (strcmp(key, labels.names.readFlag1) == 0) {
-        script->pushInteger(vm, chip->getIndexed1(1));
-    } else if (strcmp(key, labels.names.readFlag2) == 0) {
-        script->pushInteger(vm, chip->getIndexed1(2));
-    } else if (strcmp(key, labels.names.readFlag3) == 0) {
-        script->pushInteger(vm, chip->getIndexed1(3));
-    } else if (strcmp(key, labels.names.readFlag4) == 0) {
-        script->pushInteger(vm, chip->getIndexed1(4));
-    } else if (strcmp(key, labels.names.readFlag5) == 0) {
-        script->pushInteger(vm, chip->getIndexed1(5));
-    } else if (strcmp(key, labels.names.readFlag6) == 0) {
-        script->pushInteger(vm, chip->getIndexed1(6));
-    } else if (strcmp(key, labels.names.readFlag7) == 0) {
-        script->pushInteger(vm, chip->getIndexed1(7));
-    } else if (strcmp(key, labels.names.readFlag8) == 0) {
-        script->pushInteger(vm, chip->getIndexed1(8));
-    } else if (strcmp(key, labels.names.readFlag9) == 0) {
-        script->pushInteger(vm, chip->getIndexed1(9));
-    } else if (strcmp(key, labels.names.readValue0) == 0) {
-        script->pushInteger(vm, chip->getIndexed2(0));
-    } else if (strcmp(key, labels.names.readValue1) == 0) {
-        script->pushInteger(vm, chip->getIndexed2(1));
-    } else if (strcmp(key, labels.names.readValue2) == 0) {
-        script->pushInteger(vm, chip->getIndexed2(2));
-    } else if (strcmp(key, labels.names.readValue3) == 0) {
-        script->pushInteger(vm, chip->getIndexed2(3));
-    } else if (strcmp(key, labels.names.readValue4) == 0) {
-        script->pushInteger(vm, chip->getIndexed2(4));
-    } else if (strcmp(key, labels.names.readValue5) == 0) {
-        script->pushInteger(vm, chip->getIndexed2(5));
-    } else if (strcmp(key, labels.names.readValue6) == 0) {
-        script->pushInteger(vm, chip->getIndexed2(6));
-    } else if (strcmp(key, labels.names.readValue7) == 0) {
-        script->pushInteger(vm, chip->getIndexed2(7));
-    } else if (strcmp(key, labels.names.readValue8) == 0) {
-        script->pushInteger(vm, chip->getIndexed2(8));
-    } else if (strcmp(key, labels.names.readValue9) == 0) {
-        script->pushInteger(vm, chip->getIndexed2(9));
-    } else {
+    }
+#define TILE_READ_CHIP_INDEXED(property, method, index) \
+    else if (strcmp(key, labels.names.property##index) == 0) { \
+        script->pushInteger(vm, chip->method(index)); \
+    }
+    TILE_CHIP_INDEXES(TILE_READ_CHIP_INDEXED, readFlag, getIndexed1)
+    TILE_CHIP_INDEXES(TILE_READ_CHIP_INDEXED, readValue, getIndexed2)
+#undef TILE_READ_CHIP_INDEXED
+    else {
         char message[1000] = {};
         composeText(message, labels.names.readError, key);
         return script->raiseError(vm, message);
@@ -464,87 +444,18 @@ extern "C" int __cdecl writeChip(Vm vm) {
         int value;
         script->getInteger(vm, 3, &value);
         chip->setField1(value);
-    } else if (strcmp(key, labels.names.writeFlag0) == 0) {
-        int value;
-        script->getInteger(vm, 3, &value);
-        chip->setIndexed1(0, value);
-    } else if (strcmp(key, labels.names.writeFlag1) == 0) {
-        int value;
-        script->getInteger(vm, 3, &value);
-        chip->setIndexed1(1, value);
-    } else if (strcmp(key, labels.names.writeFlag2) == 0) {
-        int value;
-        script->getInteger(vm, 3, &value);
-        chip->setIndexed1(2, value);
-    } else if (strcmp(key, labels.names.writeFlag3) == 0) {
-        int value;
-        script->getInteger(vm, 3, &value);
-        chip->setIndexed1(3, value);
-    } else if (strcmp(key, labels.names.writeFlag4) == 0) {
-        int value;
-        script->getInteger(vm, 3, &value);
-        chip->setIndexed1(4, value);
-    } else if (strcmp(key, labels.names.writeFlag5) == 0) {
-        int value;
-        script->getInteger(vm, 3, &value);
-        chip->setIndexed1(5, value);
-    } else if (strcmp(key, labels.names.writeFlag6) == 0) {
-        int value;
-        script->getInteger(vm, 3, &value);
-        chip->setIndexed1(6, value);
-    } else if (strcmp(key, labels.names.writeFlag7) == 0) {
-        int value;
-        script->getInteger(vm, 3, &value);
-        chip->setIndexed1(7, value);
-    } else if (strcmp(key, labels.names.writeFlag8) == 0) {
-        int value;
-        script->getInteger(vm, 3, &value);
-        chip->setIndexed1(8, value);
-    } else if (strcmp(key, labels.names.writeFlag9) == 0) {
-        int value;
-        script->getInteger(vm, 3, &value);
-        chip->setIndexed1(9, value);
-    } else if (strcmp(key, labels.names.writeValue0) == 0) {
-        int value;
-        script->getInteger(vm, 3, &value);
-        chip->setIndexed2(0, value);
-    } else if (strcmp(key, labels.names.writeValue1) == 0) {
-        int value;
-        script->getInteger(vm, 3, &value);
-        chip->setIndexed2(1, value);
-    } else if (strcmp(key, labels.names.writeValue2) == 0) {
-        int value;
-        script->getInteger(vm, 3, &value);
-        chip->setIndexed2(2, value);
-    } else if (strcmp(key, labels.names.writeValue3) == 0) {
-        int value;
-        script->getInteger(vm, 3, &value);
-        chip->setIndexed2(3, value);
-    } else if (strcmp(key, labels.names.writeValue4) == 0) {
-        int value;
-        script->getInteger(vm, 3, &value);
-        chip->setIndexed2(4, value);
-    } else if (strcmp(key, labels.names.writeValue5) == 0) {
-        int value;
-        script->getInteger(vm, 3, &value);
-        chip->setIndexed2(5, value);
-    } else if (strcmp(key, labels.names.writeValue6) == 0) {
-        int value;
-        script->getInteger(vm, 3, &value);
-        chip->setIndexed2(6, value);
-    } else if (strcmp(key, labels.names.writeValue7) == 0) {
-        int value;
-        script->getInteger(vm, 3, &value);
-        chip->setIndexed2(7, value);
-    } else if (strcmp(key, labels.names.writeValue8) == 0) {
-        int value;
-        script->getInteger(vm, 3, &value);
-        chip->setIndexed2(8, value);
-    } else if (strcmp(key, labels.names.writeValue9) == 0) {
-        int value;
-        script->getInteger(vm, 3, &value);
-        chip->setIndexed2(9, value);
-    } else {
+    }
+#define TILE_WRITE_CHIP_INDEXED(property, method, index) \
+    else if (strcmp(key, labels.names.property##index) == 0) { \
+        int value; \
+        script->getInteger(vm, 3, &value); \
+        chip->method(index, value); \
+    }
+    TILE_CHIP_INDEXES(TILE_WRITE_CHIP_INDEXED, writeFlag, setIndexed1)
+    TILE_CHIP_INDEXES(TILE_WRITE_CHIP_INDEXED, writeValue, setIndexed2)
+#undef TILE_WRITE_CHIP_INDEXED
+#undef TILE_CHIP_INDEXES
+    else {
         char message[1000] = {};
         composeText(message, labels.names.writeError, key);
         return script->raiseError(vm, message);
