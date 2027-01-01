@@ -1,0 +1,47 @@
+name: Ordinary project helper smoke
+on:
+  push:
+    branches: ["dot/avs-workflow-20270101"]
+    paths:
+      - ".github/workflows/dot-ordinary-helper-smoke.yml"
+      - "tools/frame_clock.hpp"
+      - "tools/test_frame_clock.cpp"
+      - "web/launcher-input.mjs"
+      - "tools/test_launcher_input.mjs"
+      - "tools/check_sdl3_headers.py"
+      - "tools/prepare_sdl3.py"
+      - "tools/test_check_sdl3_headers.py"
+      - "tools/build_web_shaders.py"
+      - "tools/test_shader_build_preflight.py"
+permissions:
+  contents: read
+jobs:
+  ordinary-helpers:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - name: Verify tools and checked-out revision
+        run: |
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          g++ --version
+          node --version
+          python3 --version
+      - name: Frame clock (ordinary host C++)
+        shell: bash
+        run: |
+          out=$(mktemp -d)
+          trap 'rm -rf -- "$out"' EXIT
+          for opt in -O0 -O2; do
+            g++ -std=c++17 -Wall -Wextra -Werror -UNDEBUG "$opt" tools/test_frame_clock.cpp -o "$out/frame-clock"
+            "$out/frame-clock"
+          done
+      - name: Launcher input
+        run: node --test tools/test_launcher_input.mjs
+      - name: Standalone SDL header contract
+        run: python3 -IB -m unittest discover -s tools -p test_check_sdl3_headers.py -v
+      - name: Standalone shader preflight
+        run: python3 -IB -m unittest discover -s tools -p test_shader_build_preflight.py -v
