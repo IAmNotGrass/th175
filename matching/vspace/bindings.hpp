@@ -396,11 +396,8 @@ int __cdecl nextiCallback(void *context) {
         scriptHost->getInteger(context, 2, &index);
         ++index;
     }
-    while (index < list->count) {
-        if (hasContact(list->items[index]))
-            break;
+    while (index < list->count && !hasContact(list->items[index]))
         ++index;
-    }
     if (index >= list->count)
         return 0;
     scriptHost->pushInteger(context, index);
@@ -417,11 +414,8 @@ int __cdecl getCallback(void *context) {
     scriptHost->getInteger(context, 2, &index);
     if (index < 0)
         return scriptHost->throwError(context, invalidGetType);
-    while (index < list->count) {
-        if (hasContact(list->items[index]))
-            break;
+    while (index < list->count && !hasContact(list->items[index]))
         ++index;
-    }
     if (index >= list->count)
         return 0;
     HostOutput<ScriptObject> data;
