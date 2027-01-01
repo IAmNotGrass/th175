@@ -45,6 +45,59 @@ def build_environment(sdk):
     return env, str(emcmake), str(Path(cmake).absolute())
 
 
+def publish_tools(target, output, directories, metadata):
+    """Publish one complete ordinary tool output, with the completion record last.
+
+    Callers must serialize publication to the same output and keep the inputs
+    stable. A failed replacement may leave some new files, but must not leave
+    an old completion record.
+    """
+    tool_names = tuple(name + '.' + suffix
+                       for name in ('shader-compiler', 'shader-compiler-node')
+                       for suffix in ('mjs', 'wasm'))
+    files = [(target / name, Path(name)) for name in tool_names]
+    if len(directories) != 4:
+        raise ValueError('Shader tool publication requires four dependency directories')
+    for name, directory in zip(('glslang', 'spirv-tools', 'spirv-headers', 'spirv-cross'), directories):
+        preferred = directory / 'LICENSE.txt'
+        license_file = preferred if preferred.exists() or preferred.is_symlink() else directory / 'LICENSE'
+        files.append((license_file, Path('licenses') / (name + '.txt')))
+    for source, relative in files:
+        if source.is_symlink() or not source.is_file() or not source.stat().st_size:
+            raise ValueError(f'Shader tool output or license missing/empty: {source} ({relative})')
+
+    licenses = output / 'licenses'
+    for directory in (output, licenses):
+        if directory.is_symlink() or (directory.exists() and not directory.is_dir()):
+            raise ValueError(f'Invalid shader tool output directory: {directory}')
+    marker = output / 'shader-tools.json'
+    for destination in (marker, *(output / relative for _, relative in files)):
+        if destination.is_symlink() or (destination.exists() and not destination.is_file()):
+            raise ValueError(f'Invalid shader tool output file: {destination}')
+
+    output.parent.mkdir(parents=True, exist_ok=True)
+    with tempfile.TemporaryDirectory(prefix='shader-publish-', dir=output.parent) as temporary:
+        staging = Path(temporary)
+        (staging / 'licenses').mkdir()
+        for source, relative in files:
+            shutil.copyfile(source, staging / relative)
+        for _, relative in files:
+            staged = staging / relative
+            if staged.is_symlink() or not staged.is_file() or not staged.stat().st_size:
+                raise ValueError(f'Staged shader tool output or license missing/empty: {relative}')
+        if metadata.get('wasmBytes') != (staging / 'shader-compiler.wasm').stat().st_size:
+            raise ValueError('Shader tool output size changed before publication')
+        staged_marker = staging / marker.name
+        staged_marker.write_text(json.dumps(metadata, indent=2) + '\n')
+
+        output.mkdir(parents=True, exist_ok=True)
+        licenses.mkdir(exist_ok=True)
+        marker.unlink(missing_ok=True)
+        for _, relative in files:
+            (staging / relative).replace(output / relative)
+        staged_marker.replace(marker)
+
+
 def build(project,sdk,output):
     env, emcmake, cmake = build_environment(sdk)
     root=Path(os.environ.get('TH175_VENDOR') or project/'work/vendor').resolve()/'shader-sources';root.mkdir(parents=True,exist_ok=True)
@@ -74,13 +127,8 @@ def build(project,sdk,output):
     target=project/'work/web-shader-build'
     subprocess.run([sys.executable,emcmake,cmake,'-S',str(project/'tools/web-shader'),'-B',str(target),'-G','Ninja','-DCMAKE_BUILD_TYPE=Release','-DCMAKE_CXX_FLAGS=-O2 -fwasm-exceptions','-DCMAKE_C_FLAGS=-O2 -fwasm-exceptions',f'-DGLSLANG_SOURCE={directories[0]}',f'-DCROSS_SOURCE={directories[3]}',f'-DTOOLS_SOURCE={directories[1]}',f'-DHEADERS_SOURCE={directories[2]}'],env=env,check=True)
     subprocess.run([cmake,'--build',str(target),'--target','shader-compiler','shader-compiler-node','--parallel','4'],env=env,check=True)
-    output.mkdir(parents=True,exist_ok=True)
-    for name in ('shader-compiler','shader-compiler-node'):
-        for suffix in ('mjs','wasm'):shutil.copyfile(target/(name+'.'+suffix),output/(name+'.'+suffix))
-    licenses=output/'licenses';licenses.mkdir(exist_ok=True)
-    for name,directory in zip(('glslang','spirv-tools','spirv-headers','spirv-cross'),directories):shutil.copyfile(directory/'LICENSE.txt' if (directory/'LICENSE.txt').exists() else directory/'LICENSE',licenses/(name+'.txt'))
-    metadata=dict(schema='th175/web-shader-tools/1',embeddedGameAssets=False,sources=[dict(name=n,commit=c,archiveSha256=h) for n,c,h,_ in SOURCES],sourceSha256=hashlib.sha256((project/'tools/web_shader_compiler.cpp').read_bytes()+(project/'tools/web-shader/CMakeLists.txt').read_bytes()).hexdigest(),wasmBytes=(output/'shader-compiler.wasm').stat().st_size)
-    (output/'shader-tools.json').write_text(json.dumps(metadata,indent=2)+'\n')
+    metadata=dict(schema='th175/web-shader-tools/1',embeddedGameAssets=False,sources=[dict(name=n,commit=c,archiveSha256=h) for n,c,h,_ in SOURCES],sourceSha256=hashlib.sha256((project/'tools/web_shader_compiler.cpp').read_bytes()+(project/'tools/web-shader/CMakeLists.txt').read_bytes()).hexdigest(),wasmBytes=(target/'shader-compiler.wasm').stat().st_size)
+    publish_tools(target, output, directories, metadata)
     print('WEB_SHADER_TOOLS '+json.dumps(metadata),flush=True)
 
 if __name__=='__main__':
