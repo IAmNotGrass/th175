@@ -1,0 +1,11 @@
+--- a/matching/system/core.cpp
++++ b/matching/system/core.cpp
+@@ -256,6 +256,8 @@
+ };
+ 
+ unsigned SystemAPI::fileAttributes(const char *path) {
++    if (!path)
++        return ~0u;
+     std::string prefix(path);
+     std::string name(initialName, 0);
+     auto pos = prefix.rfind('/');

@@ -1,0 +1,64 @@
+--- a/matching/regex/model.cpp
++++ b/matching/regex/model.cpp
+@@ -98,6 +98,7 @@
+ };
+ extern ScriptService *g_squirrel;
+ extern RegexAPI *g_regex;
++// Both callbacks check argument count only; string-extraction and invalid-pattern failure behavior is unverified.
+ int __cdecl matchCallback(Vm vm) {
+     if (g_squirrel->top(vm) != 3)
+         return g_squirrel->error(vm, matchError);
+@@ -105,7 +106,7 @@
+     g_squirrel->getString(vm, 2, &text);
+     g_squirrel->getString(vm, 3, &pattern);
+     bool result = g_regex->match(text, pattern);
+-    g_squirrel->pushBool(vm, result == 1);
++    g_squirrel->pushBool(vm, result);
+     return 1;
+ }
+ int __cdecl searchCallback(Vm vm) {
+@@ -115,7 +116,7 @@
+     g_squirrel->getString(vm, 2, &text);
+     g_squirrel->getString(vm, 3, &pattern);
+     bool result = g_regex->search(text, pattern);
+-    g_squirrel->pushBool(vm, result == 1);
++    g_squirrel->pushBool(vm, result);
+     return 1;
+ }
+ extern Registry *registry;
+--- a/matching/tilemap/types.hpp
++++ b/matching/tilemap/types.hpp
+@@ -174,7 +174,7 @@
+     virtual int getGroup();
+     // Extended chip-resource entry points, beyond the common resource slots.
+     virtual int setBounds(int, int, int, int);
+-    virtual int getBounds(int *, int *, int *, int *);
++    virtual int getBounds(int *, int *, int *, int *); // On failure, output words are unchanged.
+     virtual int setField1(int);
+     virtual int getField1();
+     virtual int setField2(int);
+@@ -195,12 +195,7 @@
+         return nullptr;
+     }
+     Chip *chip() {
+-        if (index <= 65534) {
+-            unsigned short n = context->lookup[index];
+-            if (n != 65535)
+-                return context->chips + n;
+-        }
+-        return nullptr;
++        return chip(index);
+     }
+ };
+ struct MapView;
+--- a/matching/tilemap/bindings.hpp
++++ b/matching/tilemap/bindings.hpp
+@@ -340,6 +340,8 @@
+     return 1;
+ }
+ 
++// As in writeChip, the current paths assume successful argument/instance lookup and getBounds.
++// getBounds can fail without initializing the outputs; no script error contract is established here.
+ extern "C" int __cdecl readChip(Vm vm) {
+     const char *key;
+     script->getString(vm, 2, &key);

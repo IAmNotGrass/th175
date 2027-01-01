@@ -1,0 +1,61 @@
+--- a/matching/system/core.cpp
++++ b/matching/system/core.cpp
+@@ -5,6 +5,7 @@
+ #include <regex>
+ #include <cstdlib>
+ #include <cstring>
++#include <memory>
+ #ifdef AVS_SYSTEM_LINK
+ // Share SystemAPI and the plugin's RTTI in a single LTCG translation unit.
+ #include <intrin.h>
+@@ -71,6 +72,11 @@
+     std::vector<std::string> files;
+     int cursor;
+ };
++struct PatternStorageDeleter {
++    void operator()(char *buffer) const noexcept {
++        ::operator delete(buffer);
++    }
++};
+ static_assert(sizeof(Search) == 0x370, "x86 search");
+ static_assert(sizeof(std::smatch) == 0x38, "x86 match results");
+ static_assert(sizeof(std::string) == 24, "x86 filename");
+@@ -115,15 +121,16 @@
+     std::string dir(path);
+     if (static_cast<DirectoryService *>(service44)->directory(root, sizeof(root)) >= 0)
+         dir = std::string(root) + dir;
+-    auto search = new Search;
++    std::unique_ptr<Search> pendingSearch(new Search);
++    auto search = pendingSearch.get();
+     memset(search->name, 0, sizeof(search->name));
+     search->file = nullptr;
+     search->cursor = 0;
+     if (filter && *filter) {
+-        // The historical function does not release this pattern buffer
+-        // after constructing the regex. This is a static comparison model.
+-        char *buffer = static_cast<char *>(::operator new(strlen(filter) * 2 + 1));
+-        char *p = buffer;
++        // The regex owns its compiled pattern; this scalar buffer is scratch.
++        std::unique_ptr<char, PatternStorageDeleter> buffer(
++            static_cast<char *>(::operator new(strlen(filter) * 2 + 1)));
++        char *p = buffer.get();
+         *p = 0;
+         const char *input = filter;
+         for (unsigned i = 0; *input; ++i, ++input) {
+@@ -135,7 +142,7 @@
+             }
+             *p = 0;
+         }
+-        search->pattern = std::regex(buffer);
++        search->pattern = std::regex(buffer.get());
+     } else {
+ #ifdef AVS_SYSTEM_LINK
+         search->pattern = std::regex(defaultPattern, 2);
+@@ -143,6 +150,7 @@
+         search->pattern = std::regex(".*", 2);
+ #endif
+     }
++    search = pendingSearch.release();
+     if (service2c) {
+         IndexReader *reader = nullptr;
+         if (static_cast<IndexService *>(service2c)->open((indexPath(std::string(dir.c_str()))).c_str(), &reader) >= 0) {

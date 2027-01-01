@@ -1,0 +1,22 @@
+--- a/matching/plang/commands.cpp
++++ b/matching/plang/commands.cpp
+@@ -805,3 +805,3 @@
+                 IUnknown *texture = nullptr;
+-                style.background->query(textureId, reinterpret_cast<void **>(&texture));
++                style.background->query(textureId, reinterpret_cast<void **>(&texture)); // Assumes a supported interface and an owned result.
+                 static_cast<TextureBindings *>(service3)->bind(1, texture);
+@@ -918,3 +918,3 @@
+     previousPositions.clear();
+-    release();
++    release(); // Last release here would enter the destructor while mutex is held.
+     return 0;
+@@ -1734,3 +1734,3 @@
+     const char *name;
+-    sq()->getString(vm, 2, &name);
++    sq()->getString(vm, 2, &name); // On failure, name may be unwritten before the alias below.
+     Instance *owner = instance;
+@@ -1744,3 +1744,3 @@
+         args.push_back(gosubArg2);
+-        script->goSub(owner->vm, args.data());
++        script->goSub(owner->vm, args.data()); // Local array and VM-borrowed string need a callee lifetime contract.
+     }
