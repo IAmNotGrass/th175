@@ -1,0 +1,48 @@
+--- a/matching/random/script.cpp
++++ b/matching/random/script.cpp
+@@ -51,6 +51,11 @@
+     script->newSlot(vm, -3, 0);
+ }
+ 
++static void addAliases(Vm vm, Callback method, const char* firstName, const char* secondName) {
++    addMethod(vm, firstName, method);
++    addMethod(vm, secondName, method);
++}
++
+ static void addConstant(Vm vm, const char* name, unsigned value) {
+     script->pushConstants(vm);
+     script->pushString(vm, name, -1);
+@@ -66,8 +71,7 @@
+     script->pop(vm, 1);
+     script->newClass(vm, 0);
+     addMethod(vm, seedName, seedCallback);
+-    addMethod(vm, nextName, nextCallback);
+-    addMethod(vm, callName, nextCallback);
++    addAliases(vm, nextCallback, nextName, callName);
+     script->getObject(vm, -1, &scriptClass);
+     script->addRef(vm, &scriptClass);
+     script->pop(vm, 1);
+--- a/matching/random/linked/script.cpp
++++ b/matching/random/linked/script.cpp
+@@ -54,6 +54,11 @@
+     script->newSlot(vm, -3, 0);
+ }
+ 
++static void addAliases(Vm vm, Callback method, const char* firstName, const char* secondName) {
++    addMethod(vm, firstName, method);
++    addMethod(vm, secondName, method);
++}
++
+ static void addConstant(Vm vm, const char* name, unsigned value) {
+     script->pushConstants(vm);
+     script->pushString(vm, name, -1);
+@@ -69,8 +74,7 @@
+     script->pop(vm, 1);
+     script->newClass(vm, 0);
+     addMethod(vm, labels.seedName, seedCallback);
+-    addMethod(vm, labels.nextName, nextCallback);
+-    addMethod(vm, labels.callName, nextCallback);
++    addAliases(vm, nextCallback, labels.nextName, labels.callName);
+     script->getObject(vm, -1, &services.scriptClass);
+     script->addRef(vm, &services.scriptClass);
+     script->pop(vm, 1);

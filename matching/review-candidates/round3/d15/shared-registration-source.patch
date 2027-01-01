@@ -1,0 +1,93 @@
+--- a/matching/random/script.cpp
++++ b/matching/random/script.cpp
+@@ -1,3 +1,5 @@
++#include "script_registration.hpp"
++
+ // Registration and callbacks use the host script interface declared in interfaces.hpp.
+ namespace avs {
+ extern "C" int __cdecl releaseCallback(Vm object) {
+@@ -46,17 +48,11 @@
+ }
+ 
+ static void addMethod(Vm vm, const char* name, Callback method) {
+-    script->pushString(vm, name, -1);
+-    script->closure(vm, method, 0);
+-    script->newSlot(vm, -3, 0);
++    RandomScriptRegistration::addMethod(script, vm, name, method);
+ }
+ 
+ static void addConstant(Vm vm, const char* name, unsigned value) {
+-    script->pushConstants(vm);
+-    script->pushString(vm, name, -1);
+-    script->pushInteger(vm, value);
+-    script->set(vm, -3);
+-    script->pop(vm, 1);
++    RandomScriptRegistration::addConstant(script, vm, name, value);
+ }
+ 
+ extern "C" __declspec(noinline) int __cdecl bindScript() {
+--- a/matching/random/linked/script.cpp
++++ b/matching/random/linked/script.cpp
+@@ -1,4 +1,5 @@
+ #include "interfaces.hpp"
++#include "script_registration.hpp"
+ 
+ // Registration and callbacks use the host script interface declared in interfaces.hpp.
+ namespace AVS { namespace Random {
+@@ -49,17 +50,11 @@
+ }
+ 
+ static void addMethod(Vm vm, const char* name, Callback method) {
+-    script->pushString(vm, name, -1);
+-    script->closure(vm, method, 0);
+-    script->newSlot(vm, -3, 0);
++    RandomScriptRegistration::addMethod(script, vm, name, method);
+ }
+ 
+ static void addConstant(Vm vm, const char* name, unsigned value) {
+-    script->pushConstants(vm);
+-    script->pushString(vm, name, -1);
+-    script->pushInteger(vm, value);
+-    script->set(vm, -3);
+-    script->pop(vm, 1);
++    RandomScriptRegistration::addConstant(script, vm, name, value);
+ }
+ 
+ extern "C" __declspec(noinline) int __cdecl bindScript() {
+--- a/matching/link_avs.py
++++ b/matching/link_avs.py
+@@ -147,6 +147,8 @@
+ 
+ def input_path(source, module, name):
+     relative = relative_input(name)
++    if module == "random" and name == "script_registration.hpp":
++        return source.parent / relative
+     if module in SHARED_SOURCES:
+         if name == "avs_abi.hpp":
+             return source.parent.parent / relative
+--- /dev/null
++++ b/matching/random/script_registration.hpp
+@@ -0,0 +1,23 @@
++#pragma once
++
++namespace RandomScriptRegistration {
++
++// Use the service variable by reference: host calls may change it before the
++// next operation. Preserve the modeled unchecked statuses and existing pops.
++template <class Service, class Vm, class Callback>
++inline void addMethod(Service *&script, Vm vm, const char *name, Callback method) {
++    script->pushString(vm, name, -1);
++    script->closure(vm, method, 0);
++    script->newSlot(vm, -3, 0);
++}
++
++template <class Service, class Vm>
++inline void addConstant(Service *&script, Vm vm, const char *name, unsigned value) {
++    script->pushConstants(vm);
++    script->pushString(vm, name, -1);
++    script->pushInteger(vm, value);
++    script->set(vm, -3);
++    script->pop(vm, 1);
++}
++
++} // namespace RandomScriptRegistration
