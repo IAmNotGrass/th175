@@ -1,0 +1,4 @@
+-extern "C" int currentStream;
++extern "C" float currentStream;
+-    currentStream = 0;
++    currentStream = 0.0f;

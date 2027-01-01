@@ -1,0 +1,10 @@
+extern const Id initAllocatorId = {{0x6d5c1f70, 0x48825294, 0xfc8a85be, 0x8d2c720b}};
+extern const Id initRegistryId = {{0x1db3d422, 0x4f21fab9, 0x777b028b, 0x363891c0}};
+extern const Id initLoggerId = {{0x7f00ded2, 0x4f71cbac, 0x86ef185, 0x7d7e99f5}};
+extern const Id initProfilerId = {{0xc1ed2152, 0x4cd2d368, 0xbceb7388, 0xc778b1a1}};
+extern const Id initDisplayId = {{0x52c6a3e8, 0x42d0bc66, 0x458171bd, 0xbbcc1331}};
+extern const char defaultPixelShaderProfile[] = "ps_4_0";
+extern const char defaultVertexShaderProfile[] = "vs_4_0";
+extern const char defaultVertexPositionSemantic[] = "POSITION";
+extern const char defaultVertexColorSemantic[] = "COLOR";
+extern const char defaultVertexTexcoordSemantic[] = "TEXCOORD";
