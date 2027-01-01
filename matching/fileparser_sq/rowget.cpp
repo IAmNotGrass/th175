@@ -1,21 +1,9 @@
 // Static reconstruction of the index instance's _get callback.
 struct Vm;
 #include "index_ref.hpp"
-struct ScriptApi {
-    unsigned char pad70[0x70];
-    void(__cdecl *remove)(Vm *, int);
-    int(__cdecl *top)(Vm *);
-    unsigned char pad78[0x34];
-    void(__cdecl *pushString)(Vm *, const char *, int);
-    unsigned char padb0[0x3c];
-    int(__cdecl *getInteger)(Vm *, int, int *);
-    unsigned char padf0[0x3c];
-    int(__cdecl *getInstance)(Vm *, int, void **, void *);
-    unsigned char pad130[0xac];
-    int(__cdecl *raiseError)(Vm *, const char *);
-};
+#include "file_index_script.hpp"
 extern "C" {
-extern ScriptApi *fileScript;
+extern FileIndexScriptApi *fileScript;
 extern const char invalidInstance[], invalidArguments[];
 int __cdecl getIndexCell(Vm *vm) {
     IndexRef *p_instance = nullptr;

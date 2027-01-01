@@ -119,3 +119,11 @@ getindex、rowget、rowlife 三个编译单元共享同一 owner 指针及 Index
 独立源级 Windows x86 LLVM IR 检查覆盖五个受影响翻译单元，10/10 实际编译通过，前后各单元文本 IR 完全一致；主审独立 x86 类型签名与布局断言通过。候选实际历史 MSVC 两次 28 个插件函数、88 条登记结果全通过，原 workflow review 0；两份候选和此前已验的当前规范基线完整结果对象数组精确一致。无独立整映像入口。此真实维护性修正不增加匹配覆盖。
 
 在授权本地 fileparser_sq 编译登记中为 mutations、lifetime 加 csv_instance.hpp；在原已有 csv_api.hpp 的 rowreg、readcell、register 单元中追加同一依赖。已接受第一项 index_ref.hpp 的登记保持不变。不上传完整实际本地配置。
+
+## FileParser 共享脚本服务视图：第三项类型一致化
+
+getindex 与 rowget 使用同一个公开 C 链接变量 fileScript，却此前定义了两个不一致的同名 ScriptApi 类型。现在抽出独立的 FileIndexScriptApi 共享 ABI 视图，只汇总两个调用者实际用到、已有证据支持的槽；不强行合并其它别名指针与不同宿主类型表示。同步更新公开 `script_abi.toml` 中对应视图位置和类型，因此跨模块 ABI 检查仍明确核对新头。
+
+独立 Windows x86 Clang 两个编译单元 `-O1/-O2` LLVM IR 前后完全相同；未经优化的名义结构 IR 变化但 `-O0` x86 汇编相同。主审核对新 view 大小、12 个槽位偏移和实际调用签名的静态断言通过。两次真实历史 MSVC 默认 28 个插件函数、88 条登记结果全部通过，原 workflow review 0、两份实际候选与当前规范基线完整结果数组相等。其它 ScriptApi 不同视图仍需证据后再处理，不称所有 ODR 问题已解决，不新增历史匹配范围。
+
+授权本地的 debug_headers 中 getindex 与 rowget 在已有 index_ref.hpp 基础上各追加 file_index_script.hpp。恢复历史源时同时采用该提交中已公开的 `matching/script_abi.toml`（这是公开接口清单，不是私有 project/module/link 配置）；源限定白名单仍不复制任何 TOML，原本地私有配置保持分离。

@@ -31,7 +31,7 @@ failure = "返回整数状态。部分提前返回不弹栈，核对调用者如
 "dynamicshape/linked/interfaces.hpp" = { type = "AVS::DynamicShape::ScriptService", fields = ["getString", "getFloat", "newSlot"] }
 "dynamictexture/linked/interfaces.hpp" = { type = "AVS::DynamicTexture::ScriptService", fields = ["getString", "newSlot"] }
 "fileparser_sq/csv_api.hpp" = { type = "ScriptApi", vm = "VmState *", fields = ["newSlot"] }
-"fileparser_sq/getindex.cpp" = { type = "ScriptApi", vm = "Vm *", fields = ["getString"] }
+"fileparser_sq/file_index_script.hpp" = { type = "FileIndexScriptApi", vm = "Vm *", fields = ["getString"] }
 "fileparser_sq/lifetime.cpp" = { type = "ScriptApi", vm = "Vm *", fields = ["getString"] }
 "fileparser_sq/script.hpp" = { type = "ScriptService", vm = "Ref *", fields = ["getString", "newSlot"] }
 "gameobject/model.cpp" = { type = "AVS::GameObject::ScriptService", fields = ["getString", "newSlot"] }

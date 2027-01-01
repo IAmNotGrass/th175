@@ -314,3 +314,11 @@ D17 原抽样 `SystemAPI::findFile` 的过滤临时存储、异常及名称边�
 - **D11 registerScript。** 原注册确实不propagate 失败、不安装独立类型合同；原 Liquid 释放入口释放脚本服务但不主动移除根闭包。实际宿主 Squirrel 关闭负责根 VM 及 Shared 根的清理，所以没有本模块局部 unregister 是已确认的原路径，不能随意增加注销。普通宿主退出先调用模块释放、再单独释放 COM 的顺序得到证明，但动态卸载或跨模块晚期回调安全未被认证。故注册失败清栈、注销责任和普通宿主生命周期的原重建语义已明确，可通过此取样。当前实际两份原规范及两份合同说明候选 report 的 registerScript 与 avs_release_instance 均相同；默认 50/131/18、包含待定项 50/134/18 的原失败均保持，已有链接原严格失败和非调试交叉一致保持。D12 参数与线程问题仍另审。
 
 独立读码人明确建议两项原取样范围忠实重建通过，不等于验证所有原运行安全。**原 20 项核心历史重建技术债当前 11 项通过，剩 9 项（5 待审、4 退回）。** 未新增字节。
+
+## FileParser 共享脚本服务视图：第三项类型一致化
+
+getindex 与 rowget 使用同一个公开 C 链接变量 fileScript，却此前定义了两个不一致的同名 ScriptApi 类型。现在抽出独立的 FileIndexScriptApi 共享 ABI 视图，只汇总两个调用者实际用到、已有证据支持的槽；不强行合并其它别名指针与不同宿主类型表示。同步更新公开 `script_abi.toml` 中对应视图位置和类型，因此跨模块 ABI 检查仍明确核对新头。
+
+独立 Windows x86 Clang 两个编译单元 `-O1/-O2` LLVM IR 前后完全相同；未经优化的名义结构 IR 变化但 `-O0` x86 汇编相同。主审核对新 view 大小、12 个槽位偏移和实际调用签名的静态断言通过。两次真实历史 MSVC 默认 28 个插件函数、88 条登记结果全部通过，原 workflow review 0、两份实际候选与当前规范基线完整结果数组相等。其它 ScriptApi 不同视图仍需证据后再处理，不称所有 ODR 问题已解决，不新增历史匹配范围。
+
+授权本地的 debug_headers 中 getindex 与 rowget 在已有 index_ref.hpp 基础上各追加 file_index_script.hpp。恢复历史源时同时采用该提交中已公开的 `matching/script_abi.toml`（这是公开接口清单，不是私有 project/module/link 配置）；源限定白名单仍不复制任何 TOML，原本地私有配置保持分离。
