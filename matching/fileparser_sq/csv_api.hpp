@@ -1,5 +1,5 @@
 #pragma once
-// Table offsets and method names are inferred from the call sites.
+// Reconstructed table; see matching/script_abi.toml for documented status and known failure limits.
 struct VmState;
 using Vm = VmState *;
 using Callback = int(__cdecl *)(Vm);
@@ -42,5 +42,5 @@ struct ScriptApi {
 static_assert(sizeof(void *) == 4, "x86");
 static_assert(sizeof(ScriptApi) == 0x1f8, "script layout");
 
-// Called by registerCsv after the class object is saved.
+// registerCsv calls this after retaining csvClass. A return of 0 does not certify successful registration.
 extern "C" int __cdecl registerRows(Vm);
