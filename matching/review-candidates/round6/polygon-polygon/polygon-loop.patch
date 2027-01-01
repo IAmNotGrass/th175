@@ -1,0 +1,66 @@
+--- a/matching/vspace/model.cpp
++++ b/matching/vspace/model.cpp
+@@ -830,7 +830,50 @@
+ }
+ bool __fastcall circlePolygon(GeometryState *, GeometryState *);
+ bool __fastcall boxPolygon(GeometryState *, GeometryState *);
+-bool __fastcall polygonPolygon(GeometryState *, GeometryState *);
++__declspec(noinline) bool __fastcall polygonPolygon(GeometryState *a, GeometryState *b) {
++    const auto &u = a->geometry;
++    const auto &v = b->geometry;
++    if (u.right < v.left || u.left > v.right ||
++        u.bottom < v.top || u.top > v.bottom)
++        return false;
++
++    for (int i = 0; i < 4; ++i) {
++        const double x = u.x[i], y = u.y[i];
++        int inside = 0;
++        for (int j = 0; j < 4; ++j) {
++            const double ax = v.x[j], ay = v.y[j];
++            const int next = (j + 1) % 4;
++            const double bx = v.x[next], by = v.y[next];
++            const double normalY = -(bx - ax);
++            double projection = normalY * (y - ay);
++            const double normalX = by - ay;
++            projection += (x - ax) * normalX;
++            if (projection <= 0.0)
++                ++inside;
++        }
++        if (inside == 4)
++            return true;
++    }
++
++    for (int i = 0; i < 4; ++i) {
++        const double x = v.x[i], y = v.y[i];
++        int inside = 0;
++        for (int j = 0; j < 4; ++j) {
++            const double ax = u.x[j], ay = u.y[j];
++            const int next = (j + 1) % 4;
++            const double bx = u.x[next], by = u.y[next];
++            const double normalY = -(bx - ax);
++            double projection = normalY * (y - ay);
++            const double normalX = by - ay;
++            projection += (x - ax) * normalX;
++            if (projection <= 0.0)
++                ++inside;
++        }
++        if (inside == 4)
++            return true;
++    }
++    return false;
++}
+ extern unsigned overlapQueries;
+ __declspec(noinline) bool overlapShapes(Entity *a, GeometryState *shapeA, Entity *b, GeometryState *shapeB) {
+     if (!a || !b || a == b)
+--- a/matching/avs_link_support.cpp
++++ b/matching/avs_link_support.cpp
+@@ -381,9 +381,6 @@
+ bool __fastcall boxPolygon(GeometryState *, GeometryState *) {
+     return false;
+ }
+-bool __fastcall polygonPolygon(GeometryState *, GeometryState *) {
+-    return false;
+-}
+ 
+ struct Entity;
+ class VSpace {
