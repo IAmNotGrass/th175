@@ -204,7 +204,16 @@ def objects(source_root, out, compiler, env=None, jobs=8):
     stamp = out / 'freetype.json'
     fingerprint = hashlib.sha256(inputs.encode()).hexdigest()
     result = [out / (Path(name).stem + '.o') for name in SOURCES]
-    previous = json.loads(stamp.read_text()) if cacheable and stamp.is_file() else {}
+    if stamp.is_symlink():
+        raise ValueError('FreeType object-cache stamp is a symbolic link; existing link preserved')
+    previous = {}
+    if cacheable and stamp.is_file():
+        try:
+            previous = json.loads(stamp.read_text(encoding='utf-8'))
+        except (json.JSONDecodeError, UnicodeDecodeError):
+            pass
+        if not isinstance(previous, dict):
+            previous = {}
     if (cacheable and previous.get('schema') == CACHE_SCHEMA and previous.get('fingerprint') == fingerprint
             and all(p.is_file() for p in result)):
         return result

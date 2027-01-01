@@ -208,6 +208,74 @@ class CompilerCacheTest(unittest.TestCase):
         self.build()
         self.assertEqual(self.compiles, 2)
 
+    def test_malformed_generated_stamp_rebuilds(self):
+        self.build()
+        for content in (b'{', b'null', b'[]', b'"text"', b'\xff'):
+            with self.subTest(content=content):
+                self.stamp().write_bytes(content)
+                count = self.compiles
+                self.build(); self.build()
+                self.assertEqual(self.compiles, count + 1)
+                record = json.loads(self.stamp().read_text())
+                self.assertEqual(record['schema'], prepare_freetype.CACHE_SCHEMA)
+                self.assertEqual(self.compile_calls[-1],
+                                 (self.expected_compile(['ordinary-cc']), self.env))
+
+    def test_malformed_stamp_then_compile_failure_can_retry(self):
+        self.build()
+        self.stamp().write_bytes(b'{')
+        self.fail = True
+        with self.assertRaises(subprocess.CalledProcessError):
+            self.build()
+        self.assertFalse(self.stamp().exists())
+        self.fail = False
+        count = self.compiles
+        self.build(); self.build()
+        self.assertEqual(self.compiles, count + 1)
+        self.assertEqual(json.loads(self.stamp().read_text())['schema'],
+                         prepare_freetype.CACHE_SCHEMA)
+
+    def test_stamp_read_io_error_is_not_a_cache_miss(self):
+        object_file = self.build()[0]
+        old_object, old_stamp = object_file.read_bytes(), self.stamp().read_bytes()
+        real_read = Path.read_text
+        def denied(path, *args, **kwargs):
+            if path == self.stamp():
+                raise PermissionError('ordinary fixture read denied')
+            return real_read(path, *args, **kwargs)
+        with patch.object(Path, 'read_text', denied):
+            with self.assertRaisesRegex(PermissionError, 'ordinary fixture read denied'):
+                self.build()
+        self.assertEqual(self.compiles, 1)
+        self.assertEqual(object_file.read_bytes(), old_object)
+        self.assertEqual(self.stamp().read_bytes(), old_stamp)
+
+    @unittest.skipUnless(os.name == 'posix', 'requires a POSIX symbolic link fixture')
+    def test_stamp_symlink_is_not_read_or_replaced(self):
+        compiler = self.native_gcc()
+        object_file = self.build(compiler=compiler)[0]
+        old_object = object_file.read_bytes()
+        other = self.base / 'ordinary-note'
+        other.write_bytes(b'not generated cache metadata')
+        original_read = Path.read_text
+        def guarded_read(path, *args, **kwargs):
+            if path == self.stamp() or path == other:
+                raise AssertionError('must not read outside generated stamp')
+            return original_read(path, *args, **kwargs)
+        for env in (self.env, {**self.env, 'CPATH': 'ordinary-fixture'}):
+            with self.subTest(cacheable='CPATH' not in env):
+                self.stamp().unlink(missing_ok=True)
+                self.stamp().symlink_to(other)
+                original_link = os.readlink(self.stamp())
+                before = self.compiles
+                with patch.object(Path, 'read_text', guarded_read):
+                    with self.assertRaisesRegex(ValueError, 'symbolic link.*preserved'):
+                        self.build(env=env, compiler=compiler)
+                self.assertEqual(self.compiles, before)
+                self.assertEqual(os.readlink(self.stamp()), original_link)
+                self.assertEqual(other.read_bytes(), b'not generated cache metadata')
+                self.assertEqual(object_file.read_bytes(), old_object)
+
     def test_explicit_env_without_path_uses_default(self):
         with patch('shutil.which', return_value=str(self.a)) as which:
             self.build({})
