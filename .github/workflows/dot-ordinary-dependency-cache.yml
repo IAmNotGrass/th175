@@ -1,0 +1,30 @@
+name: Ordinary dependency cache fixtures (synthetic)
+on:
+  push:
+    branches: ["dot/avs-workflow-20270101"]
+    paths:
+      - ".github/workflows/dot-ordinary-dependency-cache.yml"
+      - "tools/prepare_sdl3.py"
+      - "tools/test_prepare_sdl3_cache.py"
+      - "tools/prepare_freetype.py"
+      - "tools/test_prepare_freetype_source_cache.py"
+      - "tools/prepare_giflib.py"
+      - "tools/test_prepare_giflib.py"
+permissions:
+  contents: read
+jobs:
+  source-cache-fixtures:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - name: Check Python archive support
+        run: python3 -IB -c "import tarfile; assert hasattr(tarfile, 'data_filter')"
+      - name: SDL runtime cache (ordinary text fixtures)
+        run: python3 -IB -m unittest discover -s tools -p test_prepare_sdl3_cache.py -v
+      - name: FreeType source cache (ordinary text fixtures)
+        run: python3 -IB -m unittest discover -s tools -p test_prepare_freetype_source_cache.py -v
+      - name: GIFLIB source cache (ordinary text fixtures)
+        run: python3 -IB -m unittest discover -s tools -p test_prepare_giflib.py -v
