@@ -1,0 +1,133 @@
+--- a/matching/functions.py
++++ b/matching/functions.py
+@@ -14,7 +14,7 @@
+ 
+ sys.path.insert(0, str(Path(__file__).resolve().parent))
+ from coff import private_initializer_pairs, read_object, relocate
+-from local_headers import copy_headers
++from local_headers import copy_headers, standalone_msvc_main_headers
+ from project import ROOT, difference, inspect
+ 
+ MODULE = ROOT / "matching/random"
+@@ -572,6 +572,7 @@
+         raise ValueError("unsupported compiler driver")
+     if driver != "clang-cl" and "clang_headers" in config:
+         raise ValueError("clang_headers requires the clang-cl driver")
++    main_headers = standalone_msvc_main_headers(config)
+     if driver == "clang-cl":
+         from clang_probe import default_compiler, validate_clang_headers
+         validate_clang_headers(config)
+@@ -646,7 +647,8 @@
+                 raise ValueError("wrong compiler SHA-256")
+             abi = (module_dir.parent / "avs_abi.hpp").read_bytes() if config.get("shared_abi") else None
+             obj, build = compile_object(args.cl, args.wine, b"\n".join(sources.values()), flags, ltcg,
+-                                        module_dir=module_dir, abi_header=abi)
++                                        module_dir=module_dir, abi_header=abi,
++                                        headers=main_headers)
+         build["sources"] = {name: digest(data) for name, data in sources.items()}
+     link_response = build.pop("_link_response", None)
+     tls = link_map = None
+--- a/matching/local_headers.py
++++ b/matching/local_headers.py
+@@ -22,6 +22,16 @@
+         yield name
+ 
+ 
++def standalone_msvc_main_headers(config):
++    """Names for explicitly staged headers of the standalone MSVC main unit."""
++    if "main_headers" not in config:
++        return ()
++    if (config.get("driver", "msvc") != "msvc" or "ltcg" in config
++            or "clang_headers" in config):
++        raise ValueError("main_headers requires standalone MSVC compilation")
++    return tuple(header_names(config["main_headers"]))
++
++
+ def copy_headers(module_dir, directory, headers, *, regular_only=False):
+     """Copy only named module-local headers and hash the bytes passed to the compiler."""
+     hashes = {}
+--- a/matching/source_review.py
++++ b/matching/source_review.py
+@@ -10,6 +10,8 @@
+ import tomllib
+ 
+ ROOT = Path(__file__).resolve().parent
++sys.path.insert(0, str(ROOT))
++from local_headers import standalone_msvc_main_headers
+ TRIVIA = re.compile(r'//[^\n]*|/\*.*?\*/|"(?:\\.|[^"\\])*"|\'(?:\\.|[^\'\\])*\'', re.S)
+ CAST = re.compile(r'\breinterpret_cast\s*<[^<>;]+>\s*\(')
+ HINT = re.compile(r'\b(?:__builtin_expect|minsize|optnone)\b|#\s*pragma\s+optimize\b')
+@@ -388,7 +390,9 @@
+     opts = cfg.get("ltcg", {})
+     build = a["build"]
+     main_sources = main_source_identity(module, cfg, build)
+-    require(set(build.get("headers", {})) == set(cfg.get("clang_headers", opts.get("headers", []))),
++    declared_headers = (standalone_msvc_main_headers(cfg) if "main_headers" in cfg
++                        else cfg.get("clang_headers", opts.get("headers", [])))
++    require(set(build.get("headers", {})) == set(declared_headers),
+             "主单元头文件清单不完整")
+     require(bool(cfg.get("shared_abi")) == ("abi_sha256" in build)
+             and bool(opts) == ("support_sha256" in build)
+--- a/matching/test_source_review.py
++++ b/matching/test_source_review.py
+@@ -4,6 +4,7 @@
+ import json
+ from pathlib import Path
+ import sys
++import subprocess
+ import tempfile
+ import unittest
+ 
+@@ -56,6 +57,52 @@
+         self.assertIn("未独立确认完整应有范围或重算字节", text)
+         self.assertIn("未重新解释符号或重算对象字节", text)
+ 
++    def test_source_review_cli_under_isolated_python(self):
++        result = subprocess.run([sys.executable, "-IB", review.__file__, "--help"],
++                                cwd=self.root, capture_output=True, text=True)
++        self.assertEqual(result.returncode, 0, result.stderr)
++
++    def test_standalone_msvc_main_header_identity(self):
++        config_path = self.module / "module.toml"
++        config = config_path.read_bytes() + b'main_headers=["shared.hpp"]\n'
++        config_path.write_bytes(config)
++        self.report["config_sha256"] = sha256(config).hexdigest()
++        header = self.module / "shared.hpp"
++        contents = b"struct Shared {};\n"
++        header.write_bytes(contents)
++        identity = sha256(contents).hexdigest()
++        self.report["build"]["headers"] = {"shared.hpp": identity}
++        self.save()
++        _, sources, _ = self.prepare()
++        self.assertEqual(sources[Path("sample/shared.hpp")], contents.decode())
++
++        for recorded in ({}, {"extra.hpp": identity},
++                         {"shared.hpp": identity, "extra.hpp": identity}):
++            self.report["build"]["headers"] = recorded
++            self.save()
++            with self.assertRaisesRegex(ValueError, "主单元头文件"):
++                self.prepare()
++        self.report["build"]["headers"] = {"shared.hpp": identity}
++        self.save()
++        header.write_bytes(b"struct Different {};\n")
++        with self.assertRaisesRegex(ValueError, "摘要不符"):
++            self.prepare()
++        header.write_bytes(contents)
++        self.prepare()
++
++    def test_main_headers_only_for_standalone_msvc(self):
++        helper = review.standalone_msvc_main_headers
++        self.assertEqual(helper({"main_headers": ["shared.hpp"]}), ("shared.hpp",))
++        self.assertEqual(helper({"driver": "clang-cl", "clang_headers": ["legacy.hpp"]}), ())
++        self.assertEqual(helper({"ltcg": {"headers": ["legacy.hpp"]}}), ())
++        for config in (
++                {"driver": "clang-cl", "main_headers": []},
++                {"ltcg": {}, "main_headers": ["shared.hpp"]},
++                {"clang_headers": [], "main_headers": ["shared.hpp"]},
++                {"main_headers": ["shared.hpp", "shared.hpp"]}):
++            with self.assertRaises(ValueError):
++                helper(config)
++
+     def test_main_source_combined_digest_required_and_consistent(self):
+         original = self.report["build"].pop("source_sha256")
+         self.save()

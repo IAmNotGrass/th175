@@ -1,0 +1,44 @@
+--- a/matching/script_abi.py
++++ b/matching/script_abi.py
+@@ -80,7 +80,12 @@
+         checks.append(f'static_assert(__builtin_offsetof({owner}, slots[{slot["index"]}]) == {offset(slot)});')
+     yield provider["source"], checks
+     for path, view in contract["views"].items():
+-        unit = Path(path).with_name(view["unit"]).as_posix() if "unit" in view else path
++        require(not ("unit" in view and "units" in view), f"{path} unit and units are mutually exclusive")
++        units = ([view["unit"]] if "unit" in view else view.get("units", [Path(path).name]))
++        require(isinstance(units, list) and units
++                and all(isinstance(unit, str) and Path(unit).name == unit for unit in units)
++                and len(set(units)) == len(units),
++                f"{path} invalid check units")
+         checks = [f'using CheckedService = {view["type"]};']
+         for name in view["fields"]:
+             slot = slots[name]
+@@ -89,10 +94,11 @@
+                 f'static_assert(__is_same(decltype(CheckedService::{name}), {expected}), "{name} signature");',
+                 f'static_assert(__builtin_offsetof(CheckedService, {name}) == {offset(slot)}, "{name} offset");',
+             ])
+-        yield unit, checks
++        for unit in units:
++            yield Path(path).with_name(unit).as_posix(), checks
+     for unit in CSV_UNITS:
+         yield "fileparser_sq/" + unit, [
+-            'static_assert(__is_same(decltype(&registerRows), int (__cdecl *)(VmState *)), "registerRows");'
++            'static_assert(__is_same(decltype(&registerRows), int (__cdecl *)(Vm *)), "registerRows");'
+         ]
+ 
+ 
+--- a/matching/script_abi.toml
++++ b/matching/script_abi.toml
+@@ -30,10 +30,7 @@
+ "composition/model.cpp" = { type = "AVS::Composition::ScriptService", fields = ["getString", "getFloat", "newSlot"] }
+ "dynamicshape/linked/interfaces.hpp" = { type = "AVS::DynamicShape::ScriptService", fields = ["getString", "getFloat", "newSlot"] }
+ "dynamictexture/linked/interfaces.hpp" = { type = "AVS::DynamicTexture::ScriptService", fields = ["getString", "newSlot"] }
+-"fileparser_sq/csv_api.hpp" = { type = "ScriptApi", vm = "VmState *", fields = ["newSlot"] }
+-"fileparser_sq/file_index_script.hpp" = { type = "FileIndexScriptApi", vm = "Vm *", fields = ["getString"] }
+-"fileparser_sq/lifetime.cpp" = { type = "ScriptApi", vm = "Vm *", fields = ["getString"] }
+-"fileparser_sq/script.hpp" = { type = "ScriptService", vm = "Ref *", fields = ["getString", "newSlot"] }
++"fileparser_sq/script_api.hpp" = { type = "ScriptApi", vm = "Vm *", fields = ["getString", "newSlot"], units = ["script_api.hpp", "csv_api.hpp", "file_index_script.hpp", "script.hpp", "model.cpp", "bindings.cpp", "open_csv.cpp", "register.cpp", "readcell.cpp", "rowreg.cpp", "lifetime.cpp", "rowlife.cpp", "mutations.cpp", "getindex.cpp", "rowget.cpp"] }
+ "gameobject/model.cpp" = { type = "AVS::GameObject::ScriptService", fields = ["getString", "newSlot"] }
+ "input/model.cpp" = { type = "AVS::GameInput::ScriptService", fields = ["getString", "getFloat", "newSlot"] }
+ "keybuffer/linked/interfaces.hpp" = { type = "AVS::KeyBuffer::ScriptService", fields = ["newSlot"] }

@@ -1,0 +1,598 @@
+--- a/matching/fileparser_sq/lifetime.cpp
++++ b/matching/fileparser_sq/lifetime.cpp
+@@ -4,41 +4,17 @@
+     virtual unsigned __stdcall release();
+ };
+ // Inferred x86 Squirrel callbacks. Compile with the pinned MSVC /Od /ZI /JMC /RTC1 flags.
+-struct Vm;
+-struct Object {
+-    unsigned type;
+-    union {
+-        int integer;
+-        void *pointer;
+-        float number;
+-    } value;
+-};
++#include "script_api.hpp"
+ #include "csv_instance.hpp"
+-struct ScriptApi {
+-    void *reserved00[29];
+-    int(__cdecl *getTop)(Vm *);
+-    void *reserved78[15];
+-    void(__cdecl *pushInteger)(Vm *, int);
+-    void *reservedb8[12];
+-    int(__cdecl *getString)(Vm *, int, const char **);
+-    int(__cdecl *getInteger)(Vm *, int, int *);
+-    void *reservedf0[15];
+-    int(__cdecl *getInstanceUp)(Vm *, int, void **, void *);
+-    void *reserved130[43];
+-    int(__cdecl *throwError)(Vm *, const char *);
+-    void *reserved1e0[3];
+-    int(__cdecl *getObject)(Vm *, int, Object *);
+-};
+ extern "C" {
+-extern ScriptApi *squirrel;
+ extern const char invalidInstance[], invalidArguments[];
+ int __cdecl fileNextIndex(Vm *p_csv_vm) {
+     Csv *p_csv = nullptr;
+-    squirrel->getInstanceUp(p_csv_vm, 1, reinterpret_cast<void **>(&p_csv), nullptr);
++    squirrel->getInstance(p_csv_vm, 1, reinterpret_cast<void **>(&p_csv), nullptr);
+     if (!p_csv)
+-        return squirrel->throwError(p_csv_vm, invalidInstance);
++        return squirrel->error(p_csv_vm, invalidInstance);
+     int index = 2;
+-    Object obj;
++    ScriptObject obj;
+     squirrel->getObject(p_csv_vm, index, &obj);
+     if (obj.type == 0x01000001) {
+         squirrel->pushInteger(p_csv_vm, 0);
+@@ -60,12 +36,12 @@
+ }
+ int __cdecl fileSet(Vm *vm) {
+     Csv *p_csv = nullptr;
+-    squirrel->getInstanceUp(vm, 1, reinterpret_cast<void **>(&p_csv), nullptr);
++    squirrel->getInstance(vm, 1, reinterpret_cast<void **>(&p_csv), nullptr);
+     if (!p_csv)
+-        return squirrel->throwError(vm, invalidInstance);
+-    int count = squirrel->getTop(vm);
++        return squirrel->error(vm, invalidInstance);
++    int count = squirrel->top(vm);
+     if (count - 1 != 3)
+-        return squirrel->throwError(vm, invalidArguments);
++        return squirrel->error(vm, invalidArguments);
+     int x = -1;
+     squirrel->getInteger(vm, 2, &x);
+     int y = -1;
+@@ -77,12 +53,12 @@
+ }
+ int __cdecl fileSwapRow(Vm *vm) {
+     Csv *p_csv = nullptr;
+-    squirrel->getInstanceUp(vm, 1, reinterpret_cast<void **>(&p_csv), nullptr);
++    squirrel->getInstance(vm, 1, reinterpret_cast<void **>(&p_csv), nullptr);
+     if (!p_csv)
+-        return squirrel->throwError(vm, invalidInstance);
+-    int argumentCount = squirrel->getTop(vm) - 1;
++        return squirrel->error(vm, invalidInstance);
++    int argumentCount = squirrel->top(vm) - 1;
+     if (argumentCount != 2)
+-        return squirrel->throwError(vm, invalidArguments);
++        return squirrel->error(vm, invalidArguments);
+     int position1 = -1;
+     squirrel->getInteger(vm, 2, &position1);
+     int position2 = -1;
+--- a/matching/fileparser_sq/rowlife.cpp
++++ b/matching/fileparser_sq/rowlife.cpp
+@@ -1,25 +1,7 @@
+ // Static reconstruction for the indexed CSV instance callbacks.
+-struct Vm;
+-struct ScriptObject {
+-    unsigned type, value;
+-};
++#include "script_api.hpp"
+ #include "index_ref.hpp"
+-struct ScriptApi {
+-    void *beforeTop[29];
+-    int(__cdecl *top)(Vm *);
+-    void *beforePushInteger[15];
+-    void(__cdecl *pushInteger)(Vm *, int);
+-    void *beforeInteger[13];
+-    int(__cdecl *integer)(Vm *, int, int *);
+-    void *beforeInstance[15];
+-    int(__cdecl *getInstance)(Vm *, int, void **, void *);
+-    void *beforeError[43];
+-    int(__cdecl *error)(Vm *, const char *);
+-    void *beforeObject[3];
+-    int(__cdecl *getObject)(Vm *, int, ScriptObject *);
+-};
+ extern "C" {
+-extern ScriptApi *squirrel;
+ extern const char invalidInstance[];
+ int __cdecl indexNextCallback(Vm *vm) {
+     IndexRef *p_instance = nullptr;
+@@ -34,7 +16,7 @@
+         return 1;
+     }
+     int ite = 0;
+-    squirrel->integer(vm, index++, &ite);
++    squirrel->getInteger(vm, index++, &ite);
+     ++ite;
+     if (ite >= p_instance->owner->column() - 1)
+         return 0;
+--- a/matching/fileparser_sq/csv_api.hpp
++++ b/matching/fileparser_sq/csv_api.hpp
+@@ -1,39 +1,6 @@
+ #pragma once
+-// Reconstructed table; see matching/script_abi.toml for documented status and known failure limits.
+-struct VmState;
+-using Vm = VmState *;
+-using Callback = int(__cdecl *)(Vm);
+-struct ScriptObject {
+-    unsigned type, value;
+-};
++#include "script_api.hpp"
+ #include "csv_instance.hpp"
+-struct ScriptApi {
+-    void *unused000[26];
+-    void(__cdecl *pop)(Vm, int); // 0x068
+-    void *unused06c;
+-    void *remove;          // 0x070
+-    int(__cdecl *top)(Vm); // 0x074
+-    void *unused078[8];
+-    void(__cdecl *closure)(Vm, Callback, unsigned); // 0x098
+-    void *unused09c[4];
+-    void(__cdecl *pushString)(Vm, const char *, int); // 0x0ac
+-    void *unused0b0[15];
+-    int(__cdecl *integer)(Vm, int, int *); // 0x0ec
+-    void *unused0f0[15];
+-    int(__cdecl *getInstance)(Vm, int, Csv **, void *); // 0x12c
+-    void *unused130;
+-    int(__cdecl *newClass)(Vm, int); // 0x134
+-    void *unused138[14];
+-    int(__cdecl *newSlot)(Vm, int, int); // 0x170
+-    void *unused174[26];
+-    int(__cdecl *error)(Vm, const char *); // 0x1dc
+-    void *unused1e0[3];
+-    int(__cdecl *getObject)(Vm, int, ScriptObject *); // 0x1ec
+-    void *unused1f0;
+-    void(__cdecl *addRef)(Vm, ScriptObject *); // 0x1f4
+-};
+-static_assert(sizeof(void *) == 4, "x86");
+-static_assert(sizeof(ScriptApi) == 0x1f8, "script layout");
+ 
+ // registerCsv calls this after retaining csvClass. A return of 0 does not certify successful registration.
+-extern "C" int __cdecl registerRows(Vm);
++extern "C" int __cdecl registerRows(ScriptVm);
+--- a/matching/fileparser_sq/register.cpp
++++ b/matching/fileparser_sq/register.cpp
+@@ -1,19 +1,18 @@
+ #include "csv_api.hpp"
+ extern "C" {
+-extern ScriptApi *scriptApi;
+ extern ScriptObject csvClass;
+ extern const char invalidInstance[], invalidArguments[];
+-int __cdecl nextIndexCallback(Vm);
+-int __cdecl getCallback(Vm);
+-int __cdecl setCallback(Vm);
+-int __cdecl indexGetCallback(Vm);
+-int __cdecl insertRowCallback(Vm);
+-int __cdecl deleteRowCallback(Vm);
+-int __cdecl swapRowCallback(Vm);
+-int __cdecl insertColumnCallback(Vm);
+-int __cdecl deleteColumnCallback(Vm);
+-int __cdecl insertCellCallback(Vm);
+-int __cdecl deleteCellCallback(Vm);
++int __cdecl nextIndexCallback(ScriptVm);
++int __cdecl getCallback(ScriptVm);
++int __cdecl setCallback(ScriptVm);
++int __cdecl indexGetCallback(ScriptVm);
++int __cdecl insertRowCallback(ScriptVm);
++int __cdecl deleteRowCallback(ScriptVm);
++int __cdecl swapRowCallback(ScriptVm);
++int __cdecl insertColumnCallback(ScriptVm);
++int __cdecl deleteColumnCallback(ScriptVm);
++int __cdecl insertCellCallback(ScriptVm);
++int __cdecl deleteCellCallback(ScriptVm);
+ 
+ __declspec(selectany) extern const char nextIndexName[] = "_nexti";
+ __declspec(selectany) extern const char getName[] = "get";
+@@ -26,7 +25,7 @@
+ __declspec(selectany) extern const char deleteColumnName[] = "delete_column";
+ __declspec(selectany) extern const char insertCellName[] = "insert_cell";
+ __declspec(selectany) extern const char deleteCellName[] = "delete_cell";
+-int __cdecl registerCsv(Vm vm) {
++int __cdecl registerCsv(ScriptVm vm) {
+     scriptApi->newClass(vm, 0);
+     scriptApi->pushString(vm, nextIndexName, -1);
+     scriptApi->closure(vm, nextIndexCallback, 0);
+--- a/matching/fileparser_sq/readcell.cpp
++++ b/matching/fileparser_sq/readcell.cpp
+@@ -1,11 +1,10 @@
+ #include "csv_api.hpp"
+ extern "C" {
+-extern ScriptApi *scriptApi;
+ extern const char invalidInstance[], invalidArguments[];
+ 
+-int __cdecl getCallback(Vm vm) {
++int __cdecl getCallback(ScriptVm vm) {
+     Csv *p_csv = nullptr;
+-    scriptApi->getInstance(vm, 1, &p_csv, nullptr);
++    scriptApi->getInstance(vm, 1, reinterpret_cast<void **>(&p_csv), nullptr);
+     if (!p_csv)
+         return scriptApi->error(vm, invalidInstance);
+     int count = scriptApi->top(vm);
+@@ -14,8 +13,8 @@
+     int i = 2;
+     int x = -1;
+     int y = -1;
+-    scriptApi->integer(vm, i++, &x);
+-    scriptApi->integer(vm, i++, &y);
++    scriptApi->getInteger(vm, i++, &x);
++    scriptApi->getInteger(vm, i++, &y);
+     const char *result = p_csv->get(x, y);
+     if (!result)
+         return 0;
+--- a/matching/fileparser_sq/rowreg.cpp
++++ b/matching/fileparser_sq/rowreg.cpp
+@@ -1,13 +1,12 @@
+ #include "csv_api.hpp"
+ 
+ extern "C" {
+-extern ScriptApi *scriptApi;
+ extern ScriptObject rowClass;
+ extern const char nextIndexName[], indexGetName[];
+-int __cdecl rowNextIndexCallback(Vm);
+-int __cdecl rowIndexGetCallback(Vm);
++int __cdecl rowNextIndexCallback(ScriptVm);
++int __cdecl rowIndexGetCallback(ScriptVm);
+ 
+-int __cdecl registerRows(Vm vm) {
++int __cdecl registerRows(ScriptVm vm) {
+     scriptApi->newClass(vm, 0);
+     scriptApi->pushString(vm, nextIndexName, -1);
+     scriptApi->closure(vm, rowNextIndexCallback, 0);
+--- a/matching/fileparser_sq/file_index_script.hpp
++++ b/matching/fileparser_sq/file_index_script.hpp
+@@ -1,28 +1,4 @@
+ #pragma once
+-// Shared Squirrel table view for the two callbacks using fileScript.
+-struct Vm;
+-struct ScriptObject;
+-using ReleaseHook = int(__cdecl *)(void *, int);
+-struct FileIndexScriptApi {
+-    unsigned char pad70[0x70];
+-    void(__cdecl *remove)(Vm *, int);
+-    int(__cdecl *top)(Vm *);
+-    unsigned char pad78[0x34];
+-    void(__cdecl *pushString)(Vm *, const char *, int);
+-    unsigned char padb0[4];
+-    void(__cdecl *pushInteger)(Vm *, int);
+-    unsigned char padb8[0x30];
+-    int(__cdecl *getString)(Vm *, int, const char **);
+-    int(__cdecl *getInteger)(Vm *, int, int *);
+-    unsigned char padf0[0x1c];
+-    void(__cdecl *setReleaseHook)(Vm *, int, ReleaseHook);
+-    unsigned char pad110[0x18];
+-    int(__cdecl *setInstance)(Vm *, int, void *);
+-    int(__cdecl *getInstance)(Vm *, int, void **, void *);
+-    unsigned char pad130[8];
+-    int(__cdecl *createInstance)(Vm *, int);
+-    unsigned char pad13c[0xa0];
+-    int(__cdecl *raiseError)(Vm *, const char *);
+-    unsigned char pad1e0[0x10];
+-    void(__cdecl *pushObject)(Vm *, ScriptObject);
+-};
++// Compatibility include for the two file-index translation units. All host
++// function-pointer definitions now come from the same observed provider prefix.
++#include "script_api.hpp"
+--- a/matching/fileparser_sq/getindex.cpp
++++ b/matching/fileparser_sq/getindex.cpp
+@@ -1,12 +1,7 @@
+ // Static reconstruction of the file parser's _get callback.
+-struct Vm;
+-struct ScriptObject {
+-    unsigned type, value;
+-};
+ #include "index_ref.hpp"
+ #include "file_index_script.hpp"
+ extern "C" {
+-extern FileIndexScriptApi *fileScript;
+ extern ScriptObject indexClass;
+ __declspec(selectany) extern const char rowName[] = "row";
+ __declspec(selectany) extern const char columnName[] = "column";
+@@ -36,13 +31,13 @@
+         while (*cursor) {
+             char st_message[1000] = "";
+             formatIndex(st_message, indexFormat, key);
+-            return fileScript->raiseError(vm, st_message);
++            return fileScript->error(vm, st_message);
+         }
+         int row_index = 0;
+         if (fileScript->getInteger(vm, 2, &row_index) < 0) {
+             char st_message[1000] = "";
+             formatIndex(st_message, indexFormat, key);
+-            return fileScript->raiseError(vm, st_message);
++            return fileScript->error(vm, st_message);
+         }
+         IndexRef *ref = new IndexRef;
+         ref->owner = p_instance;
+--- a/matching/fileparser_sq/rowget.cpp
++++ b/matching/fileparser_sq/rowget.cpp
+@@ -1,24 +1,22 @@
+ // Static reconstruction of the index instance's _get callback.
+-struct Vm;
+ #include "index_ref.hpp"
+ #include "file_index_script.hpp"
+ extern "C" {
+-extern FileIndexScriptApi *fileScript;
+ extern const char invalidInstance[], invalidArguments[];
+ int __cdecl getIndexCell(Vm *vm) {
+     IndexRef *p_instance = nullptr;
+     fileScript->getInstance(vm, 1, reinterpret_cast<void **>(&p_instance), nullptr);
+     if (!p_instance)
+-        return fileScript->raiseError(vm, invalidInstance);
++        return fileScript->error(vm, invalidInstance);
+     int count = fileScript->top(vm);
+     if (count - 1 != 1)
+-        return fileScript->raiseError(vm, invalidArguments);
++        return fileScript->error(vm, invalidArguments);
+     int i = 2;
+     int ite = -1;
+     if (fileScript->getInteger(vm, i++, &ite) < 0)
+         return 0;
+     if (ite < 0 || ite >= p_instance->owner->column())
+-        return fileScript->raiseError(vm, invalidArguments);
++        return fileScript->error(vm, invalidArguments);
+     const char *result = p_instance->owner->cell(ite, p_instance->index);
+     if (!result)
+         return 0;
+--- a/matching/fileparser_sq/mutations.cpp
++++ b/matching/fileparser_sq/mutations.cpp
+@@ -1,27 +1,17 @@
+ // Static source reconstruction. Interface names are inferred.
+ #include "csv_instance.hpp"
+-struct SquirrelFunctions {
+-    void(__cdecl *beforeTop[29])();
+-    int(__cdecl *getTop)(void *);
+-    void(__cdecl *beforeInteger[29])();
+-    int(__cdecl *getInteger)(void *, int, int *);
+-    void(__cdecl *beforeInstance[15])();
+-    int(__cdecl *getInstance)(void *, int, void **, void *);
+-    void(__cdecl *beforeError[43])();
+-    int(__cdecl *throwError)(void *, const char *);
+-};
+-extern "C" SquirrelFunctions *squirrel;
++#include "script_api.hpp"
+ extern "C" const char argumentError[];
+ // Keep the arity-specific validation and argument order identical across the six mutations.
+ #define CSV_MUTATE_ONE(callback, method) \
+-    extern "C" int __cdecl callback(void *vm) { \
++    extern "C" int __cdecl callback(ScriptVm vm) { \
+         Csv *p_csv = nullptr; \
+         squirrel->getInstance(vm, 1, reinterpret_cast<void **>(&p_csv), nullptr); \
+         if (!p_csv) \
+-            return squirrel->throwError(vm, "invalid instance"); \
+-        int count = squirrel->getTop(vm) - 1; \
++            return squirrel->error(vm, "invalid instance"); \
++        int count = squirrel->top(vm) - 1; \
+         if (count != 1) \
+-            return squirrel->throwError(vm, argumentError); \
++            return squirrel->error(vm, argumentError); \
+         int position = -1; \
+         squirrel->getInteger(vm, 2, &position); \
+         p_csv->method(position); \
+@@ -29,14 +19,14 @@
+     }
+ 
+ #define CSV_MUTATE_TWO(callback, method) \
+-    extern "C" int __cdecl callback(void *vm) { \
++    extern "C" int __cdecl callback(ScriptVm vm) { \
+         Csv *p_csv = nullptr; \
+         squirrel->getInstance(vm, 1, reinterpret_cast<void **>(&p_csv), nullptr); \
+         if (!p_csv) \
+-            return squirrel->throwError(vm, "invalid instance"); \
+-        int count = squirrel->getTop(vm) - 1; \
++            return squirrel->error(vm, "invalid instance"); \
++        int count = squirrel->top(vm) - 1; \
+         if (count != 2) \
+-            return squirrel->throwError(vm, argumentError); \
++            return squirrel->error(vm, argumentError); \
+         int x = -1; \
+         squirrel->getInteger(vm, 2, &x); \
+         int y = -1; \
+--- a/matching/fileparser_sq/script.hpp
++++ b/matching/fileparser_sq/script.hpp
+@@ -1,47 +1,6 @@
+ #pragma once
+-// ABI sketch for fileparser_sq. Slot names follow the shared Squirrel host ABI.
++#include "script_api.hpp"
+ 
+-struct Id;
+-struct Ref {
+-    virtual int __stdcall query(const Id &, void **) = 0;
+-    virtual unsigned __stdcall retain() = 0;
+-    virtual unsigned __stdcall release() = 0;
+-};
+-using Vm = Ref *;
+-using Callback = int(__cdecl *)(Vm);
+-using ReleaseHook = int(__cdecl *)(void *, int);
+-struct ScriptObject {
+-    unsigned type, value;
+-};
+-struct ScriptService : Ref {
+-    virtual void reserved3() = 0;
+-    virtual Vm rootVm() = 0;
+-    void *reserved04[25];
+-    void(__cdecl *pop)(Vm, int); // 068
+-    void *reserved6c;
+-    void(__cdecl *remove)(Vm, int); // 070
+-    int(__cdecl *top)(Vm);          // 074
+-    void *reserved78[8];
+-    void(__cdecl *pushClosure)(Vm, Callback, int); // 098
+-    void *reserved9c[4];
+-    void(__cdecl *pushString)(Vm, const char *, int); // 0ac
+-    void *reservedb0[14];
+-    int(__cdecl *getString)(Vm, int, const char **); // 0e8
+-    void *reservedec[8];
+-    void(__cdecl *setReleaseHook)(Vm, int, ReleaseHook); // 10c
+-    void *reserved110[6];
+-    int(__cdecl *setInstance)(Vm, int, void *); // 128
+-    void *reserved12c[3];
+-    int(__cdecl *newInstance)(Vm, int); // 138
+-    void *reserved13c[8];
+-    void(__cdecl *pushRoot)(Vm); // 15c
+-    void *reserved160[4];
+-    int(__cdecl *newSlot)(Vm, int, int); // 170
+-    void *reserved174[26];
+-    int(__cdecl *error)(Vm, const char *); // 1dc
+-    void *reserved1e0[4];
+-    void(__cdecl *pushObject)(Vm, ScriptObject); // 1f0
+-};
+ struct FileService : Ref {
+     virtual int lookup(const char *, void **) = 0; // virtual slot 3
+ };
+--- a/matching/fileparser_sq/bindings.cpp
++++ b/matching/fileparser_sq/bindings.cpp
+@@ -1,18 +1,17 @@
+ #include "script.hpp"
+ extern "C" {
+-extern ScriptService *script;
+ extern FileService *files;
+ extern ScriptObject csvClass;
+ __declspec(selectany) extern const char openCsvName[] = "_fileparser_opencsv";
+-int __cdecl registerClass(Vm);
++int __cdecl registerClass(ScriptVm);
+ int __cdecl releaseObject(void *, int);
+-int __cdecl openCsvCallback(Vm);
++int __cdecl openCsvCallback(ScriptVm);
+ 
+ int __cdecl registerBindings() {
+-    Vm vm = script->rootVm();
++    ScriptVm vm = reinterpret_cast<ScriptVm>(script->getState());
+     script->pushRoot(vm);
+     script->pushString(vm, openCsvName, -1);
+-    script->pushClosure(vm, openCsvCallback, 0);
++    script->closure(vm, openCsvCallback, 0);
+     script->newSlot(vm, -3, 0);
+     registerClass(vm);
+     script->pop(vm, 1);
+--- a/matching/fileparser_sq/open_csv.cpp
++++ b/matching/fileparser_sq/open_csv.cpp
+@@ -1,14 +1,13 @@
+ #include "script.hpp"
+ extern "C" {
+-extern ScriptService *script;
+ extern FileService *files;
+ extern ScriptObject csvClass;
+ __declspec(selectany) extern const char argumentError[] = "invalid arguments";
+-int __cdecl registerClass(Vm);
++int __cdecl registerClass(ScriptVm);
+ int __cdecl releaseObject(void *, int);
+-int __cdecl openCsvCallback(Vm);
++int __cdecl openCsvCallback(ScriptVm);
+ 
+-int __cdecl openCsvCallback(Vm vm) {
++int __cdecl openCsvCallback(ScriptVm vm) {
+     int top = script->top(vm);
+     if (top - 1 != 1)
+         return script->error(vm, argumentError);
+@@ -19,7 +18,7 @@
+     if (files->lookup(st_filepath, &p_csv) < 0)
+         return 0;
+     script->pushObject(vm, csvClass);
+-    script->newInstance(vm, -1);
++    script->createInstance(vm, -1);
+     script->remove(vm, -2);
+     script->setInstance(vm, -1, p_csv);
+     script->setReleaseHook(vm, -1, releaseObject);
+--- a/matching/fileparser_sq/model.cpp
++++ b/matching/fileparser_sq/model.cpp
+@@ -1,4 +1,5 @@
+ // Inferred service names. Debug instrumentation comes from /JMC and /RTC1.
++#include "script_api.hpp"
+ struct Id {
+     unsigned words[4];
+ };
+@@ -8,7 +9,7 @@
+     virtual unsigned __stdcall release();
+ };
+ extern "C" {
+-extern Service *first, *second, *third, *logger, *squirrel;
++extern Service *first, *second, *third, *logger;
+ void __cdecl info(const char *);
+ void __cdecl warn(const char *);
+ void __cdecl error(const char *);
+@@ -35,7 +36,7 @@
+     result = host->query(secondId, &second);
+     if (result < 0)
+         return 0x80004005;
+-    result = host->query(squirrelId, &squirrel);
++    result = host->query(squirrelId, reinterpret_cast<Service **>(&squirrel));
+     if (result < 0)
+         warn(missing);
+     else if (registerBindings() < 0)
+--- /dev/null
++++ b/matching/fileparser_sq/script_api.hpp
+@@ -0,0 +1,63 @@
++#pragma once
++// Shared, observed FileParser host-service prefix. Reserved entries have no
++// established signature or semantics; this is not a declaration of the full provider.
++struct Id;
++struct Vm;
++using ScriptVm = Vm *;
++using ScriptCallback = int(__cdecl *)(ScriptVm);
++using ScriptReleaseHook = int(__cdecl *)(void *, int);
++struct ScriptObject {
++    unsigned type, value;
++};
++struct Ref {
++    virtual int __stdcall query(const Id &, void **) = 0;
++    virtual unsigned __stdcall retain() = 0;
++    virtual unsigned __stdcall release() = 0;
++};
++struct ScriptApi : Ref {
++    // Existing provider model declares these handle-bearing virtual entries.
++    virtual int setState(int) = 0;
++    virtual int getState() = 0;
++    virtual ScriptApi *dispose(unsigned) = 0;
++    void *reserved04[25];
++    void(__cdecl *pop)(ScriptVm, int);
++    void *reserved06c;
++    void(__cdecl *remove)(ScriptVm, int);
++    int(__cdecl *top)(ScriptVm);
++    void *reserved078[8];
++    void(__cdecl *closure)(ScriptVm, ScriptCallback, unsigned);
++    void *reserved09c[4];
++    void(__cdecl *pushString)(ScriptVm, const char *, int);
++    void *reserved0b0;
++    void(__cdecl *pushInteger)(ScriptVm, int);
++    void *reserved0b8[12];
++    int(__cdecl *getString)(ScriptVm, int, const char **);
++    int(__cdecl *getInteger)(ScriptVm, int, int *);
++    void *reserved0f0[7];
++    int(__cdecl *setReleaseHook)(ScriptVm, int, ScriptReleaseHook);
++    void *reserved110[6];
++    int(__cdecl *setInstance)(ScriptVm, int, void *);
++    int(__cdecl *getInstance)(ScriptVm, int, void **, void *);
++    void *reserved130;
++    int(__cdecl *newClass)(ScriptVm, int);
++    int(__cdecl *createInstance)(ScriptVm, int);
++    void *reserved13c[8];
++    void(__cdecl *pushRoot)(ScriptVm);
++    void *reserved160[4];
++    int(__cdecl *newSlot)(ScriptVm, int, int);
++    void *reserved174[26];
++    int(__cdecl *error)(ScriptVm, const char *);
++    void *reserved1e0[3];
++    int(__cdecl *getObject)(ScriptVm, int, ScriptObject *);
++    void(__cdecl *pushObject)(ScriptVm, ScriptObject);
++    void(__cdecl *addRef)(ScriptVm, ScriptObject *);
++};
++static_assert(sizeof(void *) == 4, "x86");
++static_assert(sizeof(ScriptObject) == 8, "script object ABI");
++static_assert(sizeof(ScriptApi) == 0x1f8, "observed host-service prefix");
++
++// The independent static probes retain historical symbol aliases for the
++// same provider. These names are not four independently owned services.
++extern "C" {
++extern ScriptApi *squirrel, *scriptApi, *fileScript, *script;
++}
