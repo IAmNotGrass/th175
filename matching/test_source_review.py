@@ -30,6 +30,7 @@ class ReviewTests(unittest.TestCase):
                            snapshot="image", snapshot_sha256="sample", config_sha256=sha256(config).hexdigest(),
                            symbols_sha256=sha256(this_registry).hexdigest(), object_sha256=sha256(b"obj").hexdigest(),
                            build=dict(sources={"model.cpp": sha256(b"void f() {}").hexdigest()},
+                                       source_sha256=sha256(b"void f() {}").hexdigest(),
                                       compiler_sha256="compiler", steps=[dict(command=["cl", "/O2"])]),
                            results=[dict(name="f", rva="0x10", kind="plugin", identical=True, size=1, built_size=1,
                                          candidate_sha256=sha256(b"synthetic").hexdigest(),
@@ -54,6 +55,68 @@ class ReviewTests(unittest.TestCase):
         self.assertIn("不能证明构建过程独立", text)
         self.assertIn("未独立确认完整应有范围或重算字节", text)
         self.assertIn("未重新解释符号或重算对象字节", text)
+
+    def test_main_source_combined_digest_required_and_consistent(self):
+        original = self.report["build"].pop("source_sha256")
+        self.save()
+        with self.assertRaisesRegex(ValueError, "主单元合并"):
+            self.prepare()
+        self.report["build"]["source_sha256"] = "0" * 64
+        self.save()
+        with self.assertRaisesRegex(ValueError, "主单元合并"):
+            self.prepare()
+        self.report["build"]["source_sha256"] = original
+        self.save()
+        self.prepare()
+
+    def test_msvc_combined_digest_uses_manifest_order_not_report_order(self):
+        names = ["model.cpp", "other.cpp", "third.cpp"]
+        data = [b"void f() {}", b"void g() {}", b"\n"]
+        for name, content in zip(names, data):
+            (self.module / name).write_bytes(content)
+        cfg = {"source": names[0], "ltcg": {"sources": names[1:], "registered_roots": True}}
+        build = {"sources": dict(reversed([(name, sha256(content).hexdigest())
+                                               for name, content in zip(names, data)])),
+                 "source_sha256": sha256(b"\n".join(data)).hexdigest()}
+        self.assertEqual(list(review.main_source_identity(self.module, cfg, build)), names)
+        build["source_sha256"] = sha256(b"\n".join(reversed(data))).hexdigest()
+        with self.assertRaisesRegex(ValueError, "主单元合并"):
+            review.main_source_identity(self.module, cfg, build)
+        cfg["ltcg"]["sources"].append(names[0])
+        with self.assertRaisesRegex(ValueError, "重复"):
+            review.main_source_identity(self.module, cfg, build)
+
+    def test_clang_single_source_identity(self):
+        cfg = {"source": "model.cpp", "driver": "clang-cl"}
+        build = deepcopy(self.report["build"])
+        review.main_source_identity(self.module, cfg, build)
+        build["source_sha256"] = "0" * 64
+        with self.assertRaisesRegex(ValueError, "主单元合并"):
+            review.main_source_identity(self.module, cfg, build)
+
+    def test_interface_identity_requires_exact_producer_branch(self):
+        cfg = {"source": "model.cpp", "ltcg": {"support": "synthetic.cpp"}}
+        build = deepcopy(self.report["build"])
+        with self.assertRaisesRegex(ValueError, "接口头"):
+            review.main_source_identity(self.module, cfg, build)
+        build["interface_sha256"] = sha256(b"").hexdigest()
+        review.main_source_identity(self.module, cfg, build)
+        cfg["ltcg"]["registered_roots"] = True
+        with self.assertRaisesRegex(ValueError, "接口头"):
+            review.main_source_identity(self.module, cfg, build)
+        del build["interface_sha256"]
+        review.main_source_identity(self.module, cfg, build)
+
+    def test_standard_library_unit_name_matches_config(self):
+        cfg = {"source": "model.cpp", "ltcg": {"registered_roots": True,
+                                               "standard_library_unit": "standard.cpp"}}
+        build = deepcopy(self.report["build"])
+        for name in ("alternate.cpp", None):
+            build["standard_library_unit"] = {"name": name, "sha256": sha256(b"").hexdigest()}
+            with self.assertRaisesRegex(ValueError, "标准库"):
+                review.main_source_identity(self.module, cfg, build)
+        build["standard_library_unit"]["name"] = "standard.cpp"
+        review.main_source_identity(self.module, cfg, build)
 
     def test_shared_build(self):
         with self.assertRaises(ValueError):

@@ -340,6 +340,30 @@ def read_build(directory):
     return report
 
 
+def main_source_identity(module, cfg, build):
+    """Bind per-file and combined producer identities to the declared staging order."""
+    opts = cfg.get("ltcg", {})
+    names = [cfg["source"], *opts.get("sources", [])]
+    require(len(names) == len(set(names)) and set(build["sources"]) == set(names),
+            "翻译单元清单不完整或重复")
+    files = {name: checked(local(module, name), build["sources"][name]) for name in names}
+    if cfg.get("driver", "msvc") == "clang-cl":
+        require(len(names) == 1, "Clang 主单元不支持合并源文件")
+        combined = files[names[0]]
+    else:
+        require(cfg.get("driver", "msvc") == "msvc", "未知主单元编译规则")
+        combined = b"\n".join(files.values())
+    require(sha256(combined).hexdigest() == build.get("source_sha256"),
+            "主单元合并源文件摘要不符")
+    # The legacy support path always stages interfaces.hpp; registered roots do not.
+    require(bool(opts and not opts.get("registered_roots")) == ("interface_sha256" in build),
+            "接口头文件构建记录不完整")
+    if opts.get("standard_library_unit"):
+        require(build.get("standard_library_unit", {}).get("name") == opts["standard_library_unit"],
+                "标准库翻译单元名称不符")
+    return files
+
+
 def prepare(first, second, root=ROOT):
     require(not first.samefile(second), "需两个构建目录")
     a = read_build(first)
@@ -354,7 +378,7 @@ def prepare(first, second, root=ROOT):
             "结果清单与登记不一致")
     opts = cfg.get("ltcg", {})
     build = a["build"]
-    require(set(build["sources"]) == {cfg["source"], *opts.get("sources", [])}, "翻译单元清单不完整")
+    main_sources = main_source_identity(module, cfg, build)
     require(set(build.get("headers", {})) == set(cfg.get("clang_headers", opts.get("headers", []))),
             "主单元头文件清单不完整")
     require(bool(cfg.get("shared_abi")) == ("abi_sha256" in build)
@@ -369,8 +393,8 @@ def prepare(first, second, root=ROOT):
     def add(path, digest):
         sources[path.relative_to(root)] = checked(path, digest).decode()
 
-    for name, digest in build["sources"].items():
-        add(local(module, name), digest)
+    for name, data in main_sources.items():
+        sources[local(module, name).relative_to(root)] = data.decode()
     for key, filename in (("abi_sha256", root / "avs_abi.hpp"),
                           ("interface_sha256", module / "interfaces.hpp")):
         if key in build:
