@@ -26,6 +26,8 @@ class CompilerCacheTest(unittest.TestCase):
         self.env = {'PATH': str(self.a.parent)}
         self.version = b'generic version 1'
         self.compiles = 0
+        self.version_calls = []
+        self.compile_calls = []
         self.fail = False
         self.version_fails = False
         for patcher in (patch.object(prepare_freetype, 'SOURCES', ['example.c']),
@@ -42,10 +44,14 @@ class CompilerCacheTest(unittest.TestCase):
         return executable
 
     def run_driver(self, command, **kwargs):
+        env = kwargs.get('env')
+        call = (tuple(command), None if env is None else dict(env))
         if command[-1] == '--version':
+            self.version_calls.append(call)
             if self.version_fails:
                 raise subprocess.CalledProcessError(1, command)
             return subprocess.CompletedProcess(command, 0, stdout=self.version)
+        self.compile_calls.append(call)
         self.compiles += 1
         Path(command[-1]).write_text(f'ordinary test object {self.compiles}')
         if self.fail:
@@ -153,6 +159,140 @@ class CompilerCacheTest(unittest.TestCase):
         with self.assertRaises(subprocess.CalledProcessError):
             self.build()
         self.assertFalse((self.out / 'freetype.json').exists())
+
+
+
+    def explicit_sdk(self):
+        sdk = self.base / 'sdk'
+        script = sdk / 'upstream/emscripten/emcc.py'
+        script.parent.mkdir(parents=True)
+        script.write_bytes(b'ordinary synthetic driver')
+        config = sdk / '.emscripten'
+        config.write_text('# ordinary fixture A\n')
+        interpreter = self.a.parent / 'python3.12'
+        interpreter.write_bytes(b'ordinary synthetic Python')
+        interpreter.chmod(0o700)
+        return [interpreter.name, str(script), '-O2'], config
+
+    def stamp(self):
+        return self.out / 'freetype.json'
+
+    def expected_compile(self, compiler):
+        return tuple([*compiler, '-DFT2_BUILD_LIBRARY', '-I', str(self.source/'include'),
+                      '-c', str(self.source/'example.c'), '-o', str(self.out/'example.o')])
+
+    def test_sdk_compile_flags_change_rebuilds(self):
+        compiler, config = self.explicit_sdk()
+        a = {**self.env, 'EM_CONFIG': str(config), 'EMCC_CFLAGS': '-DORDINARY_FIXTURE=1'}
+        b = {**a, 'EMCC_CFLAGS': '-DORDINARY_FIXTURE=2'}
+        self.build(a, compiler); self.build(a, compiler)
+        first = json.loads(self.stamp().read_text())['fingerprint']
+        self.assertEqual(self.compiles, 1)
+        self.build(b, compiler); self.build(b, compiler)
+        self.assertEqual(self.compiles, 2)
+        final = self.stamp().read_text()
+        self.assertNotEqual(first, json.loads(final)['fingerprint'])
+        self.assertNotIn('-DORDINARY_FIXTURE', final)
+        self.assertEqual(self.compile_calls, [(self.expected_compile(compiler), a),
+                                               (self.expected_compile(compiler), b)])
+        self.assertEqual(self.version_calls, [(tuple([*compiler,'--version']), env)
+                                                for env in (a,a,b,b)])
+
+    def test_sdk_config_contents_change_rebuilds(self):
+        compiler, config = self.explicit_sdk()
+        env = {**self.env, 'EM_CONFIG': str(config)}
+        self.build(env, compiler); self.build(env, compiler)
+        old = json.loads(self.stamp().read_text())['fingerprint']
+        config.write_text('# ordinary fixture B\n')
+        self.build(env, compiler); self.build(env, compiler)
+        self.assertEqual(self.compiles, 2)
+        final = self.stamp().read_text()
+        self.assertNotEqual(old, json.loads(final)['fingerprint'])
+        self.assertNotIn('ordinary fixture B', final)
+        self.assertEqual(self.compile_calls, [(self.expected_compile(compiler),env)]*2)
+        self.assertEqual(self.version_calls, [(tuple([*compiler,'--version']),env)]*4)
+
+    def test_sdk_empty_vs_absent_flags_and_unrelated_env(self):
+        compiler, config = self.explicit_sdk()
+        a = {**self.env, 'EM_CONFIG': str(config)}
+        self.build(a, compiler)
+        self.build({**a, 'UNRELATED_FIXTURE':'ignored'}, compiler)
+        self.assertEqual(self.compiles, 1)
+        b = {**a, 'EMCC_CFLAGS':''}
+        self.build(b, compiler); self.build(b, compiler)
+        self.assertEqual(self.compiles, 2)
+
+    def test_sdk_unsafe_config_never_reuses_or_saves_stamp(self):
+        compiler, config = self.explicit_sdk()
+        safe = {**self.env, 'EM_CONFIG': str(config)}
+        external = self.base/'external.conf'
+        external.write_text('# ordinary unrelated fixture\n')
+        original_read = Path.read_bytes
+        config_reads = []
+        def guarded_read(path):
+            if path == config:
+                config_reads.append(path)
+            if path == external or (path == config and config.is_symlink()):
+                raise AssertionError('external config must not be read')
+            return original_read(path)
+        with patch.object(Path, 'read_bytes', guarded_read):
+            for value in (None, '', 'relative.conf', 'INLINE\nSETTING', str(external),
+                          str(config) + os.sep, str(config) + os.sep + '.'):
+                with self.subTest(value=value):
+                    self.build(safe, compiler)
+                    self.assertTrue(self.stamp().is_file())
+                    before = self.compiles
+                    reads = len(config_reads)
+                    env = {**self.env}
+                    if value is not None:
+                        env['EM_CONFIG'] = value
+                    self.build(env, compiler); self.build(env, compiler)
+                    self.assertEqual(self.compiles, before+2)
+                    self.assertEqual(len(config_reads), reads)
+                    self.assertFalse(self.stamp().exists())
+            self.build(safe, compiler)
+            self.assertTrue(self.stamp().is_file())
+            config.unlink();config.symlink_to(external)
+            before = self.compiles
+            self.build(safe, compiler);self.build(safe, compiler)
+            self.assertEqual(self.compiles, before+2)
+            self.assertFalse(self.stamp().exists())
+            config.unlink()
+            before = self.compiles
+            self.build(safe, compiler);self.build(safe, compiler)
+            self.assertEqual(self.compiles, before+2)
+            self.assertFalse(self.stamp().exists())
+
+    def test_sdk_explicit_config_overrides_are_not_cached(self):
+        compiler, config = self.explicit_sdk()
+        safe = {**self.env, 'EM_CONFIG': str(config)}
+        external = self.base/'external.conf'
+        external.write_text('# ordinary unrelated fixture\n')
+        original_read = Path.read_bytes
+        def guarded_read(path):
+            if path == external:
+                raise AssertionError('external config must not be read')
+            return original_read(path)
+        with patch.object(Path, 'read_bytes', guarded_read):
+            for env, command in ((safe,[*compiler,'--em-config',str(external)]),
+                                 (safe,[*compiler,'--em-config='+str(external)]),
+                                 ({**safe,'EMCC_CFLAGS':'--em-config other.conf'},compiler)):
+                self.build(safe, compiler)
+                self.assertTrue(self.stamp().is_file())
+                count = self.compiles
+                self.build(env, command); self.build(env, command)
+                self.assertEqual(self.compiles, count+2)
+                self.assertFalse(self.stamp().exists())
+
+    def test_sdk_inherited_flags_are_not_merged_with_explicit_environment(self):
+        compiler, config = self.explicit_sdk()
+        inherited = {**self.env,'EM_CONFIG':str(config),'EMCC_CFLAGS':'-DORDINARY_FIXTURE=1'}
+        with patch.dict(os.environ,inherited,clear=True):
+            prepare_freetype.objects(self.source,self.out,compiler,env=None,jobs=1)
+            self.build({**self.env, 'EM_CONFIG':str(config)},compiler)
+        self.assertEqual(self.compiles, 2)
+        self.assertIsNone(self.compile_calls[0][1])
+        self.assertNotIn('EMCC_CFLAGS',self.compile_calls[1][1])
 
 
 if __name__ == '__main__':

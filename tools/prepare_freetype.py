@@ -6,7 +6,7 @@ The original font_ft.avs links FreeType statically; its glyph coverage matches
 round 13), so the port builds this version from source with its default
 configuration (include/freetype/config/ftmodule.h and ftoption.h as shipped).
 `objects()` compiles the library for a given compiler (the Linux host, the web
-build) and keeps the objects until the source, command or selected compiler driver changes."""
+build) and keeps the objects until the source, command, selected compiler driver or tracked SDK settings change."""
 import argparse
 import concurrent.futures
 import hashlib
@@ -14,6 +14,7 @@ import json
 import os
 from pathlib import Path
 import re
+import shlex
 import shutil
 import stat
 import subprocess
@@ -110,8 +111,41 @@ def driver_identity(executable):
             'driver_sha256': digest.hexdigest()}
 
 
+def emscripten_settings(driver_script, compiler, env):
+    """Hash explicit settings for the SDK layout used by the Web build."""
+    script = Path(driver_script['driver_path'])
+    sdk = script.parents[2]
+    config = sdk / '.emscripten'
+    effective = os.environ if env is None else env
+    keys = ('EM_CONFIG', 'EMCC_CFLAGS')
+    if os.name == 'nt' and any(key.upper() in keys and key not in keys for key in effective):
+        return None
+    flags = effective.get('EMCC_CFLAGS')
+    try:
+        arguments = [*compiler[2:], *shlex.split(flags or '')]
+    except ValueError:
+        return None
+    if any(arg == '--em-config' or arg.startswith('--em-config=') for arg in arguments):
+        return None
+    selected = effective.get('EM_CONFIG')
+    # A default, alternative, inline or linked config may depend on data
+    # outside this SDK. Allow the compiler to handle it, but do not reuse
+    # or advertise a cache identity we cannot establish here.
+    if selected != os.fspath(config):
+        return None
+    try:
+        if config.is_symlink() or not config.is_file() or config.resolve(strict=True) != config:
+            return None
+        content = hashlib.sha256(config.read_bytes()).hexdigest()
+    except OSError:
+        return None
+    return {'config_path_sha256': hashlib.sha256(os.fsencode(config)).hexdigest(),
+            'config_sha256': content,
+            'cflags_sha256': None if flags is None else hashlib.sha256(os.fsencode(flags)).hexdigest()}
+
+
 def compiler_fingerprint(compiler, env):
-    """Identify the selected compiler driver, not just its command spelling."""
+    """Identify the selected compiler driver and tracked explicit SDK settings."""
     search_path = os.environ.get('PATH', os.defpath) if env is None else env.get('PATH', os.defpath)
     executable = shutil.which(compiler[0], path=search_path)
     if executable is None:
@@ -122,6 +156,9 @@ def compiler_fingerprint(compiler, env):
                         for path in (identity['selected_path'], identity['driver_path']))
     if python_driver and len(compiler) > 1 and Path(compiler[1]).suffix == '.py':
         identity['driver_script'] = driver_identity(compiler[1])
+        script = identity['driver_script']
+        if Path(script['driver_path']).parts[-3:] == ('upstream', 'emscripten', 'emcc.py'):
+            identity['emscripten_settings'] = emscripten_settings(script, compiler, env)
     version = subprocess.run([*compiler, '--version'], env=env, check=True,
                              stdout=subprocess.PIPE, stderr=subprocess.STDOUT).stdout
     identity['version_sha256'] = hashlib.sha256(version).hexdigest()
@@ -130,17 +167,18 @@ def compiler_fingerprint(compiler, env):
 
 def objects(source_root, out, compiler, env=None, jobs=8):
     """Compile SOURCES with `compiler` (a command list ending before the file
-    arguments) into `out`; reuse them while the sources and selected driver are the same."""
+    arguments) into `out`; reuse them while the tracked inputs are the same."""
     out.mkdir(parents=True, exist_ok=True)
     identity = compiler_fingerprint(compiler, env)
+    cacheable = identity.get('emscripten_settings', True) is not None
     digest = hashlib.sha256(json.dumps([CACHE_SCHEMA, compiler, identity], sort_keys=True).encode())
     for path in sorted(source_root.rglob('*')):
         if path.suffix in ('.c', '.h') and path.is_file():
             digest.update(str(path.relative_to(source_root)).encode()); digest.update(path.read_bytes())
     stamp, fingerprint = out / 'freetype.json', digest.hexdigest()
     result = [out / (Path(name).stem + '.o') for name in SOURCES]
-    previous = json.loads(stamp.read_text()) if stamp.is_file() else {}
-    if (previous.get('schema') == CACHE_SCHEMA and previous.get('fingerprint') == fingerprint
+    previous = json.loads(stamp.read_text()) if cacheable and stamp.is_file() else {}
+    if (cacheable and previous.get('schema') == CACHE_SCHEMA and previous.get('fingerprint') == fingerprint
             and all(p.is_file() for p in result)):
         return result
     stamp.unlink(missing_ok=True)
@@ -148,7 +186,8 @@ def objects(source_root, out, compiler, env=None, jobs=8):
     with concurrent.futures.ThreadPoolExecutor(jobs) as pool:
         for future in [pool.submit(subprocess.run, command(name, obj), env=env, check=True) for name, obj in zip(SOURCES, result)]:
             future.result()
-    stamp.write_text(json.dumps({'schema': CACHE_SCHEMA, 'fingerprint': fingerprint, 'version': VERSION, 'compiler': compiler}, indent=2) + '\n')
+    if cacheable:
+        stamp.write_text(json.dumps({'schema': CACHE_SCHEMA, 'fingerprint': fingerprint, 'version': VERSION, 'compiler': compiler}, indent=2) + '\n')
     return result
 
 
