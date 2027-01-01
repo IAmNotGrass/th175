@@ -80,6 +80,53 @@ class CompilerCacheTest(unittest.TestCase):
         self.assertEqual(self.compiles, 2)
         self.assertNotEqual(old, json.loads(self.stamp().read_text())['fingerprint'])
 
+    def test_different_source_roots_recompile(self):
+        original = self.source
+        self.build(); self.build()
+        self.assertEqual(self.compiles, 1)
+        old = json.loads(self.stamp().read_text())['fingerprint']
+        self.source = self.base / 'alternate-src'
+        self.source.mkdir()
+        (self.source / 'example.c').write_bytes((original / 'example.c').read_bytes())
+        self.build(); self.build()
+        self.assertEqual(self.compiles, 2)
+        self.assertEqual(self.compile_calls[-1][0], self.expected_compile(['ordinary-cc']))
+        self.assertNotEqual(old, json.loads(self.stamp().read_text())['fingerprint'])
+
+    def test_relative_source_spelling_recompiles(self):
+        previous_cwd = Path.cwd()
+        os.chdir(self.base)
+        try:
+            self.build(); self.build()
+            self.assertEqual(self.compiles, 1)
+            self.source = self.source.relative_to(self.base)
+            self.build(); self.build()
+            self.assertEqual(self.compiles, 2)
+            self.assertEqual(self.compile_calls[-1][0], self.expected_compile(['ordinary-cc']))
+        finally:
+            os.chdir(previous_cwd)
+
+    def test_relative_source_under_different_cwd_recompiles(self):
+        original = (self.source / 'example.c').read_bytes()
+        a, b = self.base / 'cwd-a', self.base / 'cwd-b'
+        for directory in (a, b):
+            (directory / 'src').mkdir(parents=True)
+            (directory / 'src/example.c').write_bytes(original)
+        self.source = Path('src')
+        previous_cwd = Path.cwd()
+        try:
+            os.chdir(a)
+            self.build(); self.build()
+            self.assertEqual(self.compiles, 1)
+            old = json.loads(self.stamp().read_text())['fingerprint']
+            os.chdir(b)
+            self.build(); self.build()
+            self.assertEqual(self.compiles, 2)
+            self.assertEqual(self.compile_calls[-1][0], self.expected_compile(['ordinary-cc']))
+            self.assertNotEqual(old, json.loads(self.stamp().read_text())['fingerprint'])
+        finally:
+            os.chdir(previous_cwd)
+
     def test_same_path_changed_driver_file_recompiles(self):
         self.build()
         self.a.write_bytes(b'generic compiler file C')

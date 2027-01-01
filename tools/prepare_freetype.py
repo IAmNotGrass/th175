@@ -23,7 +23,7 @@ import tarfile
 import tempfile
 import urllib.request
 
-CACHE_SCHEMA = 3
+CACHE_SCHEMA = 4
 VERSION = '2.10.4'
 SHA256 = '86a854d8905b19698bbc8f23b860bc104246ce4854dcea8e3b0fb21284f75784'
 URL = f'https://download.savannah.gnu.org/releases/freetype/freetype-{VERSION}.tar.xz'
@@ -197,7 +197,10 @@ def objects(source_root, out, compiler, env=None, jobs=8):
         if path.suffix in ('.c', '.h') and path.is_file():
             files.append((path.relative_to(source_root).as_posix(),
                           hashlib.sha256(path.read_bytes()).hexdigest()))
-    inputs = json.dumps([CACHE_SCHEMA, compiler, identity, files], sort_keys=True, separators=(',', ':'))
+    # Keep the spelling given to the compiler as well as the working directory.
+    path_context = {'source_argument': str(source_root), 'cwd': str(Path.cwd())}
+    inputs = json.dumps([CACHE_SCHEMA, compiler, identity, path_context, files],
+                        sort_keys=True, separators=(',', ':'))
     stamp = out / 'freetype.json'
     fingerprint = hashlib.sha256(inputs.encode()).hexdigest()
     result = [out / (Path(name).stem + '.o') for name in SOURCES]
