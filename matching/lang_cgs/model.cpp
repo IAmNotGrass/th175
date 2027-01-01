@@ -1244,19 +1244,16 @@ extern "C" char *__cdecl strcpy(char *, const char *);
 #pragma intrinsic(strcpy)
 namespace AVS {
 namespace CGS {
+template <class T> static inline void releaseLexicalArray(T *&storage) noexcept {
+    if (storage) {
+        delete[] storage;
+        storage = nullptr;
+    }
+}
 int Lexical::reset(const char *text) {
-    if (source) {
-        delete[] source;
-        source = nullptr;
-    }
-    if (buffer) {
-        delete[] buffer;
-        buffer = nullptr;
-    }
-    if (positions) {
-        delete[] positions;
-        positions = nullptr;
-    }
+    releaseLexicalArray(source);
+    releaseLexicalArray(buffer);
+    releaseLexicalArray(positions);
     cursor = nullptr;
     length = 0;
     field18 = 0;

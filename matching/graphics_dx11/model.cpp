@@ -1138,13 +1138,7 @@ ResourcePair::ResourcePair(void *first, void *second) {
             state->constantBytes[0] = vertex->getSecond();
             if (state->vertexStride >= 1) {
                 const unsigned bytes = state->constantBytes[0];
-                ++bufferAllocationCount;
-                void *p;
-                if (allocator)
-                    p = allocator->allocate(bytes);
-                else if (!(p = malloc(bytes)))
-                    throw std::bad_alloc();
-                state->data[2] = p;
+                state->data[2] = allocateBuffer(bytes);
             }
         }
     }
