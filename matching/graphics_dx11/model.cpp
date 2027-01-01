@@ -1198,6 +1198,7 @@ int ResourcePair::slot4(int vertices, int indices) {
 }
 extern const Id resourcePairId = {{0x0b42631f, 0x4f4690c0, 0x72d14aaa, 0xe1df1a5a}};
 extern const Id resourcePairInterfaceId = {{0xc33273ee, 0x4d37f784, 0x120cce9e, 0xb3b4d723}};
+extern const Id setPixelResourcePairInterfaceId = {{0xc33273ee, 0x4d37f784, 0x120cce9e, 0xb3b4d723}};
 int __stdcall ResourcePair::query(const Id &id, void **out) {
     if (!out) return 0x80070057;
     if (!memcmp(&id, &resourcePairId, sizeof(Id))) {

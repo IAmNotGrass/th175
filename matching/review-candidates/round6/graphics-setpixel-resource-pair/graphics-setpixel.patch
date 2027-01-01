@@ -1,0 +1,95 @@
+--- a/matching/graphics_dx11/model.cpp
++++ b/matching/graphics_dx11/model.cpp
+@@ -731,7 +731,7 @@
+     virtual void __stdcall s4() = 0;
+     virtual void __stdcall s5() = 0;
+     virtual void __stdcall s6() = 0;
+-    virtual void __stdcall s7() = 0;
++    virtual void __stdcall s7(unsigned, unsigned, IUnknown *const *) = 0;
+     virtual void __stdcall s8() = 0;
+     virtual void __stdcall s9() = 0;
+     virtual void __stdcall s10(unsigned, unsigned, void *) = 0;
+@@ -742,8 +742,8 @@
+     virtual void __stdcall s15() = 0;
+     virtual void __stdcall s16() = 0;
+     virtual void __stdcall offset(unsigned) = 0;
+-    virtual void __stdcall s18() = 0;
+-    virtual void __stdcall s19() = 0;
++    virtual void __stdcall s18(unsigned, unsigned, IUnknown *const *, const unsigned *, const unsigned *) = 0;
++    virtual void __stdcall s19(IUnknown *, unsigned, unsigned) = 0;
+     virtual void __stdcall s20() = 0;
+     virtual void __stdcall s21() = 0;
+     virtual void __stdcall s22() = 0;
+@@ -1224,6 +1224,41 @@
+     }
+     return resourceReferences;
+ }
++extern const Id setPixelResourcePairInterfaceId = {{0xc33273ee, 0x4d37f784, 0x120cce9e, 0xb3b4d723}};
++extern "C" __declspec(dllimport) int __stdcall MessageBeep(unsigned);
++int Graphics::setPixel(IUnknown *value) {
++    if (pixel != value) {
++        if (pixel)
++            pixel->release();
++        if (!value)
++            pixel = state->pixel;
++        else
++            pixel = value;
++        if (!pixel)
++            return 0;
++        pixel->retain();
++    }
++    if (pixel) {
++        ResourcePair *resource = nullptr;
++        if (value->query(setPixelResourcePairInterfaceId, reinterpret_cast<void **>(&resource)) >= 0) {
++            ResourcePairState *pair = resource->state;
++            if (pair) {
++                unsigned stride = pair->vertexStride;
++                unsigned offset = 0;
++                context->s18(0, 1, pair->buffers, &stride, &offset);
++                context->s19(resource->state->buffers[1], 0x39, 0);
++                pair = resource->state;
++                if (!pair->buffers[1]) {
++                    MessageBeep(0);
++                    pair = resource->state;
++                }
++                context->s7(0, 1, &pair->buffers[2]);
++            }
++            resource->release();
++        }
++    }
++    return 0;
++}
+ struct SmallResourceState {
+     IUnknown *buffers[4];
+     unsigned data[8];
+--- a/matching/avs_link_support.cpp
++++ b/matching/avs_link_support.cpp
+@@ -723,12 +723,8 @@
+ namespace GraphicsDX11 {
+ struct Graphics {
+     virtual int slot14(void *, void *, void *);
+-    virtual int setPixel(IUnknown *);
+ };
+ int Graphics::slot14(void *, void *, void *) {
+-    return 0;
+-}
+-int Graphics::setPixel(IUnknown *) {
+     return 0;
+ }
+ struct CommandRecord;
+@@ -738,6 +734,7 @@
+ extern "C" {
+ int(__stdcall *dxSetEvent)(void *);
+ void(__stdcall *dxSleep)(unsigned);
++int(__stdcall *dxMessageBeep)(unsigned);
+ void(__stdcall *dxDebug)(const char *);
+ unsigned dxSubmitted, dxRead, dxWrite;
+ AVS::GraphicsDX11::CommandRecord *dxActiveCommand;
+@@ -764,6 +761,7 @@
+ } // namespace AVS
+ 
+ #pragma comment(linker, "/alternatename:__imp__Sleep@4=_dxSleep")
++#pragma comment(linker, "/alternatename:__imp__MessageBeep@4=_dxMessageBeep")
+ #pragma comment(linker, "/alternatename:__imp__CopyRect@8=_dxCopyRect")
+ extern "C" {
+ unsigned vertexShaderCount, pixelShaderCount;
