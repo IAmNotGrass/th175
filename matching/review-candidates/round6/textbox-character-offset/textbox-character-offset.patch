@@ -1,0 +1,103 @@
+--- a/matching/composition/model.cpp
++++ b/matching/composition/model.cpp
+@@ -33,6 +33,7 @@
+ #include "textbox.hpp"
+ #include "frames.hpp"
+ #include "resource.hpp"
++#include "transcoder_service.hpp"
+ 
+ // cvttss2si also defines the x86 indefinite result for an out-of-range
+ // conversion, including a wrap width rounded from INT_MAX to 2^31.
+@@ -56,25 +57,6 @@
+     return allocateStorage(size);
+ }
+ namespace AVS {
+-namespace Transcoder {
+-// Same class declaration as transcoder_icu/model.cpp. initIdTranscoder
+-// selects this service and slot 4 converts into the caller's buffer.
+-class TranscoderAPI : public IUnknown {
+-  public:
+-    long references = 1;
+-    int __stdcall query(const Id &, void **) override;
+-    unsigned __stdcall retain() override;
+-    unsigned __stdcall release() override;
+-
+-    virtual int measure(const char *, int, int, int);
+-    virtual int convert(const char *, int, char *, int, int, int);
+-    virtual int detectEncoding(const unsigned char *, int);
+-    virtual const unsigned char *nextChar(const unsigned char *, int);
+-    virtual bool hasBom(const unsigned char *);
+-    virtual ~TranscoderAPI() {}
+-};
+-static_assert(sizeof(TranscoderAPI) == 8, "x86");
+-} // namespace Transcoder
+ namespace Composition {
+ extern const Id compositionId = {{0xf0460ee, 0x438303c7, 0x79f1cdb6, 0x4b5a88ff}};
+ extern const char moduleName[] = "composition";
+--- a/matching/composition/cache.cpp
++++ b/matching/composition/cache.cpp
+@@ -15,6 +15,7 @@
+ #include "textbox.hpp"
+ #include "frames.hpp"
+ #include "resource.hpp"
++#include "transcoder_service.hpp"
+ 
+ extern "C" bool enabled;
+ namespace AVS {
+@@ -74,6 +75,20 @@
+ }
+ TextOffsets::~TextOffsets() noexcept {
+     offsetMap(*this).~OffsetMap();
++}
++
++extern IUnknown *transcoderService;
++int Textbox::setCharacterOffset(const char *character, float x, float y) {
++    const auto *first = reinterpret_cast<const unsigned char *>(character);
++    const int length = static_cast<int>(
++        static_cast<Transcoder::TranscoderAPI *>(transcoderService)->nextChar(first, state->codePage) - first);
++    unsigned code = 0;
++    if (length >= 1 && length <= 4) {
++        for (int i = 0; i < length; ++i)
++            code |= static_cast<unsigned>(first[i]) << (8 * i);
++    }
++    offsetMap(state->offsets)[code] = GlyphOffset{code, length, x, y};
++    return 0;
+ }
+ 
+ using GlyphQueue = std::list<TextGlyph *>;
+--- a/matching/composition/support.cpp
++++ b/matching/composition/support.cpp
+@@ -291,7 +291,6 @@
+ int canvasTag;
+ 
+ int Textbox::slot12() { return 0x80004005; }
+-int Textbox::setCharacterOffset(const char *, float, float) { return 0x80004005; }
+ TextGlyph *Textbox::parseText(const char *, void *) { return nullptr; }
+ int Textbox::layoutText(TextGlyph *) noexcept { return 0x80004005; }
+ extern "C" void *__fastcall probeTextboxConstructor(void *storage, void *) { return storage; }
+--- /dev/null
++++ b/matching/composition/transcoder_service.hpp
+@@ -0,0 +1,23 @@
++#pragma once
++#include "avs_abi.hpp"
++namespace AVS {
++namespace Transcoder {
++// Same class declaration as transcoder_icu/model.cpp. initIdTranscoder
++// selects this service and slot 4 converts into the caller's buffer.
++class TranscoderAPI : public IUnknown {
++  public:
++    long references = 1;
++    int __stdcall query(const Id &, void **) override;
++    unsigned __stdcall retain() override;
++    unsigned __stdcall release() override;
++
++    virtual int measure(const char *, int, int, int);
++    virtual int convert(const char *, int, char *, int, int, int);
++    virtual int detectEncoding(const unsigned char *, int);
++    virtual const unsigned char *nextChar(const unsigned char *, int);
++    virtual bool hasBom(const unsigned char *);
++    virtual ~TranscoderAPI() {}
++};
++static_assert(sizeof(TranscoderAPI) == 8, "x86");
++} // namespace Transcoder
++} // namespace AVS
