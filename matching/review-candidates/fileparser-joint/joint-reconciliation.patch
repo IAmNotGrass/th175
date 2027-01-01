@@ -1,0 +1,62 @@
+--- /dev/null
++++ b/matching/fileparser_sq/fileparser_ref.hpp
+@@ -0,0 +1,8 @@
++#pragma once
++
++struct Id;
++struct Ref {
++    virtual int __stdcall query(const Id &, void **) = 0;
++    virtual unsigned __stdcall retain() = 0;
++    virtual unsigned __stdcall release() = 0;
++};
+--- a/matching/fileparser_sq/script_api.hpp
++++ b/matching/fileparser_sq/script_api.hpp
+@@ -1,18 +1,13 @@
+ #pragma once
+ // Shared, observed FileParser host-service prefix. Reserved entries have no
+ // established signature or semantics; this is not a declaration of the full provider.
+-struct Id;
++#include "fileparser_ref.hpp"
+ struct Vm;
+ using ScriptVm = Vm *;
+ using ScriptCallback = int(__cdecl *)(ScriptVm);
+ using ScriptReleaseHook = int(__cdecl *)(void *, int);
+ struct ScriptObject {
+     unsigned type, value;
+-};
+-struct Ref {
+-    virtual int __stdcall query(const Id &, void **) = 0;
+-    virtual unsigned __stdcall retain() = 0;
+-    virtual unsigned __stdcall release() = 0;
+ };
+ struct ScriptApi : Ref {
+     // Existing provider model declares these handle-bearing virtual entries.
+--- a/matching/fileparser_sq/script.hpp
++++ b/matching/fileparser_sq/script.hpp
+@@ -1,4 +1,5 @@
+ #pragma once
++#include "fileparser_ref.hpp"
+ #include "script_api.hpp"
+ 
+ struct FileService : Ref {
+--- a/matching/fileparser_sq/lifetime.cpp
++++ b/matching/fileparser_sq/lifetime.cpp
+@@ -1,8 +1,4 @@
+-struct Service {
+-    virtual int __stdcall query(const void *, void **);
+-    virtual unsigned __stdcall retain();
+-    virtual unsigned __stdcall release();
+-};
++#include "fileparser_ref.hpp"
+ // Inferred x86 Squirrel callbacks. Compile with the pinned MSVC /Od /ZI /JMC /RTC1 flags.
+ #include "script_api.hpp"
+ #include "csv_instance.hpp"
+@@ -29,7 +25,7 @@
+     return 1;
+ }
+ int __cdecl releaseService(void *context) {
+-    Service *service = static_cast<Service *>(context);
++    Ref *service = static_cast<Ref *>(context);
+     if (service)
+         service->release();
+     return 0;
