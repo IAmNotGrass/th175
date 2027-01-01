@@ -92,3 +92,13 @@ InputMapper::pressed 同时使用按键状态过滤与 keyState；两条具体�
 ```
 python3 -IB matching/review-candidates/round4/test_d19_bounds.py FIXED_PUBLIC_CHECKOUT/matching/tilemap
 ```
+
+### D17/D18 公开固定源的调用边界特征检查
+
+固定公开提交 `8280a7658086e7a4e73ce41e85bd17bda7affb75`，核对四个源码与历史接口证据的完整 SHA-256 后，提取三个实际系统脚本回调、filter 判定、Search 结构以及 fileAttributes 实际正文，仅将签名调整为可编译期执行的自写 mock 接口。不执行 FindFile 实际磁盘流程，不使用任何真实对象/外部库接口，不生成目标程序。
+
+主审在独立云环境执行 (GCC 14.2) 语法及 constexpr 检查退出 0；另作者在不同本地编译器复验通过。7 个脚本调用情景、11 个属性路径情景、3 个 filter 判定及 2 个长度界限均通过。固定生成的合成 C++ SHA-256 为 `4c92f1386cf25439c3f5b2089519fba2d089d5457375c9bd4b9644c5361286d2`。验证只确认这些源中可见状态和预设 mock 结果；不执行空 std::string、超长复制或非负开表空对象，也不证明真实索引提供方状态/所有权和特殊路径可达性。D17/D18 仍退回。
+
+```
+python3 -IB matching/review-candidates/round4/test_d17_d18_contracts.py PINNED_PUBLIC_CHECKOUT
+```
