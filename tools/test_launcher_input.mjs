@@ -127,3 +127,16 @@ test('held contact keeps its keys through blocked frames until release',()=>{
   input.controls({actionButtons:0});
   assert.deepEqual(events.slice(4),['-ArrowLeft','+ArrowRight','-KeyX','-ArrowRight']);
 });
+
+test('a rejected counter does not reset the last accepted action sequence',()=>{
+  const {input,events,drain}=harness();
+  input.controls({bombSerial:1});
+  drain();
+  input.controls({actionButtons:0,bombSerial:-1});
+  input.controls({bombSerial:1});
+  drain();
+  assert.deepEqual(events,['+KeyC','-KeyC']);
+  input.controls({bombSerial:2});
+  drain();
+  assert.deepEqual(events,['+KeyC','-KeyC','+KeyC','-KeyC']);
+});

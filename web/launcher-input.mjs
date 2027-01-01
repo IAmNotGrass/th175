@@ -55,7 +55,7 @@ export function launcherInput(sendKey, clock = globalThis) {
       if (bits & (1|8)) buttons.add('KeyZ');
       if (bits & 2) buttons.add('KeyX');
       if (bits & 4) buttons.add('KeyC');
-      if (Number.isSafeInteger(m.bombSerial)) serials.bombSerial = m.bombSerial;
+      if (Number.isSafeInteger(m.bombSerial) && m.bombSerial >= 0) serials.bombSerial = m.bombSerial;
     } else {
       if (m.fireEnabled === true) buttons.add('KeyX');
       if (m.focusEnabled === true) buttons.add('KeyZ');
