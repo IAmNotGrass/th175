@@ -1,0 +1,13 @@
+--- a/matching/composition/model.cpp
++++ b/matching/composition/model.cpp
+@@ -5498,8 +5498,9 @@
+     auto &record = value->record;
+     record.headerSize = sizeof(record);
+     record.version = 1;
+-    record.nameSize = strlen(state->name) + 1;
++    const unsigned nameSize = strlen(state->name) + 1;
+     record.flags = 0;
++    record.nameSize = nameSize;
+     memcpy(bytes + headerSize, &record, sizeof(record));
+     strcpy_s(reinterpret_cast<char *>(bytes + headerSize + sizeof(record)), sizeof(value->name), state->name);
+     return 0;

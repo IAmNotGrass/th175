@@ -138,3 +138,8 @@ Graphics::setPixel 的历史普通图形语义确认实际绑定资源对而非�
 仅类型备择另实际两份默认34/45/0、两份待定34/48/0，四份原完整普通及异常结果逐项相同，复审0、诊断1；独立第二人确认类型语义和 ABI，故只接受真实类型。保存[方法候选及可复现普通测试](review-candidates/round6/ogg-range-control/README.md)，本阶段累计仍仅新增1条16字节 literal 和0个完整函数。
 
 另确认 Sprite::initialize 普通资源与几何初始化含独立所有权及编译器异常关联，未盲猜完整函数；公开 DynamicShape、DynamicTexture、Tilemap 审查没有证实新的窄未实现方法；不重复计算已包含在聚合中的文字常量。
+
+
+## FrameSet 两阶段类别确认与字段顺序候选
+
+已用普通静态语义独立确认查询阶段对应公开 frameResourceId、完整阶段对应公开 frameSetId；两种类别差异原有且应保留。仅按原明确顺序将名称扫描结果暂存，先写 flags 后写 nameSize。规范、独立候选各8项正常两阶段 mock 实际通过，但无法区分两个相邻字段写操作。实际双默认349/809/66、双待定349/818/74，原所有其它普通和异常保持，目标差异由22扩大到81且长度不同，复审0、诊断1，候选退回，不更改规范。[独立候选与普通复验](review-candidates/round6/frameset-record-order/README.md)。全局新增范围仍16字节独立 literal、完整函数0。
