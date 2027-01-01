@@ -1128,73 +1128,28 @@ int GameObjectSq::initialize() {
 extern "C" int __cdecl emptyCallback(Vm) {
     return 0;
 }
+__forceinline void captureCallback(GameObjectSq &owner, unsigned index, const char *name, const char *fallback) {
+    script->pushString(owner.vm, name, -1);
+    if (script->getSlot(owner.vm, -2) < 0) {
+        script->pushString(owner.vm, fallback, -1);
+        script->pushClosure(owner.vm, emptyCallback, 0);
+        script->newSlot(owner.vm, -3, 0);
+    } else {
+        script->getObject(owner.vm, -1, &owner.callbacks[index]);
+        script->popCount(owner.vm, 1);
+    }
+}
 int GameObjectSq::capture() {
     int top = script->getTop(vm);
     script->pushObject(vm, object);
-    script->pushString(vm, labels.captureName0, -1);
-    if (script->getSlot(vm, -2) < 0) {
-        script->pushString(vm, labels.fallbackName0, -1);
-        script->pushClosure(vm, emptyCallback, 0);
-        script->newSlot(vm, -3, 0);
-    } else {
-        script->getObject(vm, -1, &callbacks[0]);
-        script->popCount(vm, 1);
-    }
-    script->pushString(vm, labels.captureName1, -1);
-    if (script->getSlot(vm, -2) < 0) {
-        script->pushString(vm, labels.fallbackName1, -1);
-        script->pushClosure(vm, emptyCallback, 0);
-        script->newSlot(vm, -3, 0);
-    } else {
-        script->getObject(vm, -1, &callbacks[1]);
-        script->popCount(vm, 1);
-    }
-    script->pushString(vm, labels.captureName2, -1);
-    if (script->getSlot(vm, -2) < 0) {
-        script->pushString(vm, labels.fallbackName2, -1);
-        script->pushClosure(vm, emptyCallback, 0);
-        script->newSlot(vm, -3, 0);
-    } else {
-        script->getObject(vm, -1, &callbacks[2]);
-        script->popCount(vm, 1);
-    }
+    captureCallback(*this, 0, labels.captureName0, labels.fallbackName0);
+    captureCallback(*this, 1, labels.captureName1, labels.fallbackName1);
+    captureCallback(*this, 2, labels.captureName2, labels.fallbackName2);
     script->getTop(vm);
-    script->pushString(vm, labels.captureName3, -1);
-    if (script->getSlot(vm, -2) < 0) {
-        script->pushString(vm, labels.fallbackName3, -1);
-        script->pushClosure(vm, emptyCallback, 0);
-        script->newSlot(vm, -3, 0);
-    } else {
-        script->getObject(vm, -1, &callbacks[3]);
-        script->popCount(vm, 1);
-    }
-    script->pushString(vm, labels.captureName4, -1);
-    if (script->getSlot(vm, -2) < 0) {
-        script->pushString(vm, labels.fallbackName4, -1);
-        script->pushClosure(vm, emptyCallback, 0);
-        script->newSlot(vm, -3, 0);
-    } else {
-        script->getObject(vm, -1, &callbacks[4]);
-        script->popCount(vm, 1);
-    }
-    script->pushString(vm, labels.captureName5, -1);
-    if (script->getSlot(vm, -2) < 0) {
-        script->pushString(vm, labels.fallbackName5, -1);
-        script->pushClosure(vm, emptyCallback, 0);
-        script->newSlot(vm, -3, 0);
-    } else {
-        script->getObject(vm, -1, &callbacks[5]);
-        script->popCount(vm, 1);
-    }
-    script->pushString(vm, labels.captureName6, -1);
-    if (script->getSlot(vm, -2) < 0) {
-        script->pushString(vm, labels.fallbackName6, -1);
-        script->pushClosure(vm, emptyCallback, 0);
-        script->newSlot(vm, -3, 0);
-    } else {
-        script->getObject(vm, -1, &callbacks[6]);
-        script->popCount(vm, 1);
-    }
+    captureCallback(*this, 3, labels.captureName3, labels.fallbackName3);
+    captureCallback(*this, 4, labels.captureName4, labels.fallbackName4);
+    captureCallback(*this, 5, labels.captureName5, labels.fallbackName5);
+    captureCallback(*this, 6, labels.captureName6, labels.fallbackName6);
     script->setTop(vm, top);
     return 0;
 }

@@ -82,6 +82,13 @@ namespace AVS
 namespace DynamicTexture
 {
 Api *instance;
+__forceinline void bindCallback(Vm vm, const char *name, Callback cb)
+{
+    services.script->pushString(vm, name, -1);
+    services.script->closure(vm, cb, 0);
+    services.script->newSlot(vm, -3, 0);
+}
+
 // Keep C4297 visible. The fallback can throw despite the C linkage and /EHsc.
 extern "C" int __stdcall avs_initialize_instance(Unknown *host)
 {
@@ -143,17 +150,11 @@ extern "C" int __stdcall avs_initialize_instance(Unknown *host)
     {
         Vm vm = services.script->vm();
         services.script->pushRoot(vm);
-        services.script->pushString(vm, labels.createName, -1);
-        services.script->closure(vm, constructCallback, 0);
-        services.script->newSlot(vm, -3, 0);
+        bindCallback(vm, labels.createName, constructCallback);
         services.script->pop(vm, 1);
         services.script->newTable(vm, 0);
-        services.script->pushString(vm, labels.getName, -1);
-        services.script->closure(vm, getCallback, 0);
-        services.script->newSlot(vm, -3, 0);
-        services.script->pushString(vm, labels.stepName, -1);
-        services.script->closure(vm, stepCallback, 0);
-        services.script->newSlot(vm, -3, 0);
+        bindCallback(vm, labels.getName, getCallback);
+        bindCallback(vm, labels.stepName, stepCallback);
         app.rippleTag = &app.rippleTag;
         services.script->setTypeTag(vm, -1, &app.rippleTag);
         services.script->getStackObject(vm, -1, &app.scriptClass);

@@ -30,3 +30,8 @@ python3 -IB matching/review-candidates/round3/prepare_round3.py csv . /tmp/csv-c
 - VSpace 共同扫描 helper 的两个候选真实编译退出 2，原因是新增 C++ helper 未解析，未生成有效报告。原两份基线 61/197/2 全部通过；拒绝当前写法，下一轮独立测试强制内联等方案，不补虚假的原符号登记。
 - composition 八处共同实例包装的候选各两次均 348/349 插件函数，createResourceCallback 不一致，其他登记及异常节仍见原报告；两个基线 349/809/66。该整组退回，保存候选，不能因源码逆展开一致就宣称机器码一致。下一轮分离产生回归的资源路径。实际宿主失败及 ownership contract 保持独立。
 - GameObject 七处捕获 helper 已有基线和候选各两次 71/105/16 及强化复审通过；等待独立整映像链接与跨生成物验证，因此本提交暂不合入该后续候选。
+
+- GameObject 七处捕获逻辑 helper：基线及候选各两次真实复编均 71/105/16，强化复审通过；各两次独立链接和历史项目比较入口均退出 0。四个生成物的六种配对 .text/.data/.rsrc/.reloc 及 .rdata 非调试区域完全一致，只有 19–20 字节调试信息差异。原 strict raw 全节为 false，历史加载代码节、布局、ABI 保持。局部精简已合入，不关闭 D03/D04。
+- dynamictexture 三处脚本绑定 helper：此模块只有独立整映像入口，没有单函数登记构建入口，不能虚构匹配函数数量。两次基线及两次候选独立链接的历史项目比较均退出 0，历史加载 .text/.rsrc/.reloc、布局、ABI 保持，原 raw 全节标志 false；六种生成物配对非调试区域完全一致，只有 19–20 字节调试信息变化。局部精简已合入。
+- D15 随机绑定两个独立候选均通过：基线、共享 helper、别名 helper 各两次真实函数构建 23/35/0 与强化复审通过，三方案各两次独立整映像构建及历史项目比较均退出 0。与基线交叉除 .rdata 19–20 字节调试时间戳/GUID 外，各节一致。历史加载 .text/.rsrc/.reloc、布局、ABI 原有结论保持，raw 全节仍 false。采用减少普通和 linked 两份重复实现的共享候选，别名方案留作经复验但未采用的替代，不能叠加。正式本地配置仅需按恢复文档加入一个已公开头文件的登记项，不发布私有清单。
+- D02 进一步核对静态身份：现有独立历史登记确认 registerClass 实际目标是 registerCsv，registerRows 目标也已固定；rowClass 和 indexClass 指向同一已登记全局身份，开表释放钩子目标是 releaseService。此前“未证明别名”现已解决到静态身份层级；仍不证明 newClass/newSlot 失败栈状态、类引用释放和重复初始化宿主策略。

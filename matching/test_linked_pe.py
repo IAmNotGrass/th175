@@ -2,6 +2,8 @@ import json
 import struct
 import unittest
 from linked_pe import mapped, compare
+from pathlib import Path
+from link_avs import input_path
 
 
 def fixture(base=0x400000, value=None, reloc=True):
@@ -80,6 +82,19 @@ class TestLinked(unittest.TestCase):
         struct.pack_into('<I', b, 0x178+16, 8)
         image = mapped(bytes(b))
         self.assertEqual(image[0x1008:0x1010], bytes(8))
+
+class LinkedInputRouteTests(unittest.TestCase):
+    def test_random_shared_registration_stays_module_relative(self):
+        source = Path("fixture/random/linked")
+        self.assertEqual(input_path(source, "random", "script_registration.hpp"),
+                         source.parent / "script_registration.hpp")
+
+    def test_random_regular_source_and_other_module_remain_local(self):
+        source = Path("fixture/random/linked")
+        self.assertEqual(input_path(source, "random", "script.cpp"), source / "script.cpp")
+        other = Path("fixture/system/linked")
+        self.assertEqual(input_path(other, "system", "model.cpp"), other.parent / "model.cpp")
+
 
 if __name__ == '__main__':
     unittest.main()

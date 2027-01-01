@@ -1,4 +1,5 @@
 #include "interfaces.hpp"
+#include "script_registration.hpp"
 
 // Registration and callbacks use the host script interface declared in interfaces.hpp.
 namespace AVS { namespace Random {
@@ -49,17 +50,11 @@ extern "C" int __cdecl nextCallback(Vm vm) {
 }
 
 static void addMethod(Vm vm, const char* name, Callback method) {
-    script->pushString(vm, name, -1);
-    script->closure(vm, method, 0);
-    script->newSlot(vm, -3, 0);
+    RandomScriptRegistration::addMethod(script, vm, name, method);
 }
 
 static void addConstant(Vm vm, const char* name, unsigned value) {
-    script->pushConstants(vm);
-    script->pushString(vm, name, -1);
-    script->pushInteger(vm, value);
-    script->set(vm, -3);
-    script->pop(vm, 1);
+    RandomScriptRegistration::addConstant(script, vm, name, value);
 }
 
 extern "C" __declspec(noinline) int __cdecl bindScript() {

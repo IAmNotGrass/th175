@@ -147,6 +147,8 @@ SHARED_SOURCES = {
 
 def input_path(source, module, name):
     relative = relative_input(name)
+    if module == "random" and name == "script_registration.hpp":
+        return source.parent / relative
     if module in SHARED_SOURCES:
         if name == "avs_abi.hpp":
             return source.parent.parent / relative
