@@ -199,3 +199,5 @@ getindex、rowget、rowlife 三个编译单元共享同一 owner 指针及 Index
 候选与源基线分别有 Windows x86 Clang 的三组源码 LLVM IR 对照，六次编译通过并各对逐字一致；主审独立运行 x86 类型/布局静态断言通过。实际历史 MSVC debug 函数候选独立两次均 28 个插件函数、88 条登记、0 异常节全部通过，原 workflow review 0；当前规范基线与两份候选全部普通结果对象数组精确相等。此模块无独立整映像清单，不可申报该层验收。已合入真实类型修正，D02 类注册/VM 引用等其余核心语义仍待审，不新增匹配率。
 
 实际历史构建须在本地授权 `fileparser_sq/module.toml` 的 `[debug_headers]` 中为 getindex、rowget、rowlife 每个单元各增加一次 `index_ref.hpp` 依赖；保持已有私有配置的其余字段，不上传完整配置。
+
+- D12/D16 已独立实际核实历史 native closure 注册，两组具体回调未安装参数类型契约；结合已确认宿主默认机制，不再把 arity 检查误作类型保护。真实调用与异常/线程契约仍待审。
