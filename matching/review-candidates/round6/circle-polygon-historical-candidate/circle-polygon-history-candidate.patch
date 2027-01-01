@@ -1,0 +1,61 @@
+--- a/matching/vspace/model.cpp
++++ b/matching/vspace/model.cpp
+@@ -829,5 +829,45 @@
+     return true;
+ }
+-bool __fastcall circlePolygon(GeometryState *, GeometryState *);
++extern "C" double __cdecl sqrt(double);
++#pragma intrinsic(sqrt)
++__declspec(noinline) bool __fastcall circlePolygon(GeometryState *circle, GeometryState *polygon) {
++    const auto &c = circle->geometry;
++    const auto &q = polygon->geometry;
++    if (c.y[0] < q.left || c.x[3] > q.right ||
++        c.y[2] < q.top || c.y[1] > q.bottom)
++        return false;
++
++    const int x = c.x[0], y = c.x[1];
++    const int radius = c.x[2];
++    const int radiusSquared = radius * radius;
++    for (int i = 0; i < 4; ++i) {
++        const int dx = x - q.x[i], dy = y - q.y[i];
++        if (dy * dy + dx * dx <= radiusSquared)
++            return true;
++    }
++
++    const int middleX = (q.left + q.right) / 2;
++    // The historical midpoint uses right, not bottom, for its Y coordinate.
++    const int middleY = (q.top + q.right) / 2;
++    const int dx = x - middleX, dy = y - middleY;
++    if (dy * dy + dx * dx <= radiusSquared)
++        return true;
++
++    for (int i = 0; i < 4; ++i) {
++        const int a = i % 4;
++        const double ax = q.x[a], ay = q.y[a];
++        const int b = (i + 1) % 4;
++        const double bx = q.x[b], by = q.y[b];
++        const double edgeX = bx - ax, edgeY = by - ay;
++        const double length = sqrt(edgeY * edgeY + edgeX * edgeX);
++        const double normalX = -edgeY / length;
++        const double normalY = edgeX / length;
++        double projection = normalX * (x - ax);
++        projection += normalY * (y - ay);
++        if (projection < -radius)
++            return false;
++    }
++    return true;
++}
+ bool __fastcall boxPolygon(GeometryState *, GeometryState *);
+ bool __fastcall polygonPolygon(GeometryState *, GeometryState *);
+--- a/matching/avs_link_support.cpp
++++ b/matching/avs_link_support.cpp
+@@ -375,9 +375,6 @@
+ bool __fastcall prepareShape(Entity *, GeometryState *) {
+     return false;
+ }
+-bool __fastcall circlePolygon(GeometryState *, GeometryState *) {
+-    return false;
+-}
+ bool __fastcall boxPolygon(GeometryState *, GeometryState *) {
+     return false;
+ }
