@@ -41,3 +41,9 @@ python3 -IB matching/review-candidates/round4/test_d08_d15_contracts.py BASELINE
 七项均实际退出 1，两次均拒绝。未进一步链接失败候选，不假设其完整映像行为；源码仍是已经匹配的历史模型。这些候选具体的失败路径在可移植、安全的行为设计轨道上仍有价值，但不能成为兼容性通过的依据。此验收不把发现的原有不安全前提自动判为历史建模错误，也没有关闭对应的原台账项目。
 
 新增 `graphics-write-free`：仅在 Buffer::write 不同长度重新分配时清除刚释放的旧地址，使分配抛出后的清理不重释。正常成功路径的合成模型等同；历史函数未验，不解决 resize、计数策略、调用者失败处理或长度截断。
+
+D07 固定当前宏基线的独立合成脚本 `test_d07_root_guard.py` 已由主审再次执行，15 个回调与 207 个键常量的现有序列保持，225 个控制通过；真实历史两次 72/73 已拒绝。脚本仅描述非法 root 防御，不证明其它注册错误可回滚。 
+
+```sh
+python3 -IB matching/review-candidates/round4/test_d07_root_guard.py BEFORE_HEADER CANDIDATE_HEADER matching/input/keys.hpp
+```
