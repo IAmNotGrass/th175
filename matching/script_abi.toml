@@ -1,0 +1,49 @@
+# x86 historical SquirrelAPI. The service has one vptr before slots[].
+# See REVIEW_STAGE4.md for the branch evidence. Do not infer semantics from callers alone.
+[provider]
+source = "lang_squirrel3.1/model.cpp"
+owner = "AVS::ABI::SquirrelAPI"
+vm = "AVS::ABI::Vm *"
+
+[slots.getString]
+index = 57
+entry = "sq_fn_099f0"
+last_arg = "const char **"
+erased = true
+failure = "类型检查失败返回 −1，不写输出。字符串从 VM 借用，核对使用期限。"
+
+[slots.getFloat]
+index = 59
+entry = "sq_fn_09950"
+last_arg = "float *"
+failure = "类型检查失败返回 −1，不写输出。转换为整数前核对范围。"
+
+[slots.newSlot]
+index = 91
+entry = "sq_fn_0a150"
+last_arg = "int"
+failure = "返回整数状态。部分提前返回不弹栈，核对调用者如何恢复栈。"
+
+# Paths name the declaration. A view may need its surrounding translation unit.
+# Different opaque VM types are intentional. Most views use void *.
+[views]
+"composition/model.cpp" = { type = "AVS::Composition::ScriptService", fields = ["getString", "getFloat", "newSlot"] }
+"dynamicshape/linked/interfaces.hpp" = { type = "AVS::DynamicShape::ScriptService", fields = ["getString", "getFloat", "newSlot"] }
+"dynamictexture/linked/interfaces.hpp" = { type = "AVS::DynamicTexture::ScriptService", fields = ["getString", "newSlot"] }
+"fileparser_sq/csv_api.hpp" = { type = "ScriptApi", vm = "VmState *", fields = ["newSlot"] }
+"fileparser_sq/getindex.cpp" = { type = "ScriptApi", vm = "Vm *", fields = ["getString"] }
+"fileparser_sq/lifetime.cpp" = { type = "ScriptApi", vm = "Vm *", fields = ["getString"] }
+"fileparser_sq/script.hpp" = { type = "ScriptService", vm = "Ref *", fields = ["getString", "newSlot"] }
+"gameobject/model.cpp" = { type = "AVS::GameObject::ScriptService", fields = ["getString", "newSlot"] }
+"input/model.cpp" = { type = "AVS::GameInput::ScriptService", fields = ["getString", "getFloat", "newSlot"] }
+"keybuffer/linked/interfaces.hpp" = { type = "AVS::KeyBuffer::ScriptService", fields = ["newSlot"] }
+"lang_cgs/model.cpp" = { type = "AVS::CGS::Squirrel", fields = ["getString", "newSlot"] }
+"liquid/bindings.hpp" = { type = "AVS::Liquid::ScriptService", unit = "model.cpp", fields = ["getFloat", "newSlot"] }
+"plang/script.hpp" = { type = "AVS::PLangEx::ScriptAPI", unit = "model.cpp", fields = ["getString", "newSlot"] }
+"random/interfaces.hpp" = { type = "avs::ScriptService", fields = ["newSlot"] }
+"random/linked/interfaces.hpp" = { type = "AVS::Random::ScriptService", fields = ["newSlot"] }
+"regex/model.cpp" = { type = "AVS::Regex::ScriptService", fields = ["getString", "newSlot"] }
+"system/model.cpp" = { type = "AVS::System::Squirrel", fields = ["getString", "newSlot"] }
+"tilemap/bindings.hpp" = { type = "AVS::TileMap::ScriptService", unit = "model.cpp", fields = ["getString", "getFloat", "newSlot"] }
+"vspace/bindings.hpp" = { type = "AVS::VSpace::ScriptHost", unit = "model.cpp", fields = ["newSlot"] }
+

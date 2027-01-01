@@ -1,0 +1,18 @@
+name: PE comparison tests
+on:
+  push:
+    paths: ["matching/**", ".github/workflows/matching.yml"]
+  pull_request:
+    paths: ["matching/**", ".github/workflows/matching.yml"]
+permissions:
+  contents: read
+jobs:
+  synthetic:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - run: python3 -I -m unittest discover -s matching -v
+      - name: Check x86 script interface declarations
+        run: python3 -IB matching/script_abi.py check
