@@ -1,0 +1,150 @@
+{
+  "kind": "upstream-only-static-build-pilot",
+  "review_status": "author-reported; upstream source identity independently checked; build reproduction not yet independently accepted",
+  "upstream": {
+    "repository": "https://github.com/albertodemichelis/squirrel",
+    "tag": "v3.1",
+    "commit": "c52b25d864400197fa4d64c46254d8b1de06c2fa",
+    "license": "MIT (official COPYRIGHT)",
+    "archive_url": "https://codeload.github.com/albertodemichelis/squirrel/tar.gz/c52b25d864400197fa4d64c46254d8b1de06c2fa",
+    "archive_sha256": "9ad488de0a22d6cc18ea684247237f92958691cac80c1ec13182edea7fd3adb6",
+    "core_manifest_sha256": "ef8f9e5cef65351865482f8c188bce57af09c6a71ee1096c88816c363e03c2b0",
+    "core_manifest_files": 37,
+    "core_manifest_rule": "COPYRIGHT + include/*.h + squirrel/*.h + squirrel/*.cpp; sorted relative paths; aggregate SHA256 over each UTF-8 path, NUL and its raw 32-byte SHA256 digest",
+    "core_translation_units": [
+      "sqapi.cpp",
+      "sqbaselib.cpp",
+      "sqclass.cpp",
+      "sqcompiler.cpp",
+      "sqdebug.cpp",
+      "sqfuncstate.cpp",
+      "sqlexer.cpp",
+      "sqmem.cpp",
+      "sqobject.cpp",
+      "sqstate.cpp",
+      "sqtable.cpp",
+      "sqvm.cpp"
+    ]
+  },
+  "toolchain": {
+    "compiler": "clang-cl 23.1.7",
+    "identity": "Current Lang_Squirrel3.1 module fixed compiler digest equals the actual binary selected by clang_probe.default_compiler; functions.py uses that selection when --cl is absent; no private digest reported",
+    "target": "i686-pc-windows-msvc (COFF machine i386 verified per object)",
+    "dependency_headers": "Existing matching MSVC, UCRT and Clang builtin header sets; no claim about original historical compiler/SDK",
+    "archiver": "llvm-lib / llvm-ar, local LLVM 23.1.7 executable verified",
+    "flags": [
+      "--driver-mode=cl",
+      "--no-default-config",
+      "--target=i686-pc-windows-msvc",
+      "/c",
+      "/X",
+      "/Zl",
+      "/Brepro",
+      "/O2",
+      "/clang:-mllvm",
+      "/clang:-tail-dup-placement-threshold=2",
+      "/clang:-mtune=pentium4",
+      "/Oy-",
+      "/GS",
+      "/GR-",
+      "/EHsc",
+      "/Gy",
+      "/std:c++14",
+      "/clang:-momit-leaf-frame-pointer",
+      "/clang:-fno-delete-null-pointer-checks",
+      "/clang:-mllvm",
+      "/clang:-disable-x86-lea-opt"
+    ],
+    "additional_arguments": "Three /imsvc header sets, official /I include and squirrel, /Fo each output; llvm-lib /OUT:squirrel_static.lib + all twelve object files in official source-list order; llvm-ar t to enumerate",
+    "cleared_environment": [
+      "CL",
+      "_CL_",
+      "CFLAGS",
+      "CXXFLAGS",
+      "CPPFLAGS",
+      "INCLUDE",
+      "LIB",
+      "LIBPATH",
+      "LD_LIBRARY_PATH"
+    ]
+  },
+  "experiments": {
+    "independence": "Each trial re-extracted the same verified official archive into a different clean directory and built distinct object/archive outputs; no reused objects",
+    "absolute_path_policy": "cwd was each trial's object directory; source and /I were absolute, /Fo the relative object filename",
+    "same_relative_path_policy": "cwd was each trial root; source and /I used the same relative official archive root; /Foobj/filename; no source, flags, compiler or unit-order change; path policy as a whole, not a single option in isolation",
+    "absolute_runs": [
+      {
+        "objects": 12,
+        "archive_members": 12,
+        "archive_bytes": 746586,
+        "archive_sha256": "f54dfc2cdd178954fb9a610f9ccff3b43d6afcd27aa1025d873fe603bae16f9a",
+        "compile_time_abi_assertions": true
+      },
+      {
+        "objects": 12,
+        "archive_members": 12,
+        "archive_bytes": 746594,
+        "archive_sha256": "694ea8d49be7bafd5920971453ce0e22c694322cd2cdf19ab113711fb1d7a719",
+        "compile_time_abi_assertions": true
+      }
+    ],
+    "absolute_equal_full_object_sha256_count": 2,
+    "absolute_archive_equal_full_sha256": false,
+    "relative_runs": [
+      {
+        "objects": 12,
+        "archive_members": 12,
+        "archive_bytes": 744850,
+        "archive_sha256": "a8d730b55c78deeedac977c98ea87c39a7baa3da9408a3c535aa9329c60adbf1",
+        "compile_time_abi_assertions": true
+      },
+      {
+        "objects": 12,
+        "archive_members": 12,
+        "archive_bytes": 744850,
+        "archive_sha256": "a8d730b55c78deeedac977c98ea87c39a7baa3da9408a3c535aa9329c60adbf1",
+        "compile_time_abi_assertions": true
+      }
+    ],
+    "relative_equal_full_object_sha256_count": 12,
+    "relative_archive_equal_full_sha256": true,
+    "abi_assertions": "official SQUIRREL_VERSION_NUMBER==310, sizeof(SQChar)==1, sizeof(SQInteger)==4, sizeof(SQFloat)==4, sizeof(void*)==4; compile only",
+    "archive_member_set": "Each archive contains exactly the 12 corresponding object basenames; actual member order was not the input order in either path policy",
+    "optional_preliminary": "An early exploratory Clang14.0.6 build compiled 12/12 and archived 12 members, but it is not the Squirrel canonical compiler and was not pursued",
+    "method_note": "Full output bytes hashed with SHA256; no candidate function execution. One earlier run stopped on an overstrict member-order assertion, subsequently replaced by explicit set+order reporting without changing compilation flags"
+  },
+  "vendor_comparison": {
+    "selection": {
+      "COPYRIGHT": 1,
+      "include/*.h": 8,
+      "squirrel/*.h": 16,
+      "squirrel/*.cpp": 12,
+      "sqstdlib/*.h": 2,
+      "sqstdlib/*.cpp": 8
+    },
+    "selected_files": 47,
+    "source_or_header_files": 46,
+    "excluded": "Entire sq/ command-line program; documentation, samples, build metadata including CMake/Makefiles, local extra files. Standard-library source is included in the comparison but not the core archive build",
+    "missing": 0,
+    "line_ending_only_differences": 0,
+    "whole_text_difference_files": [
+      "squirrel/sqtable.cpp"
+    ],
+    "proof": "Author reports exact complete equality of the documented compatibility replacement and current behavior-vendor counterpart",
+    "public_game_project_evidence": [
+      "https://github.com/IAmNotGrass/th175/blob/dot/avs-workflow-20270101/tools/run_entry_probe.py",
+      "https://github.com/IAmNotGrass/th175/blob/dot/avs-workflow-20270101/notes/22-port-trace.md",
+      "https://github.com/IAmNotGrass/th175/blob/dot/avs-workflow-20270101/docs/DEVELOPMENT.md"
+    ],
+    "boundary": "Behavior vendor is separate; build trials use a separately downloaded unmodified official core; AVS glue/compatibility outside it"
+  },
+  "limits": {
+    "historical_binary_compared": false,
+    "new_historical_matched_bytes": 0,
+    "squirrel_script_executed": false,
+    "squirrel_vm_executed": false,
+    "original_target_executed": false,
+    "persistent_local_binary_or_log": false,
+    "temporary_artifacts": "Cleaned; evidence from observed author tool outputs and independently rerunnable, archive not available to current reviewer"
+  }
+}
