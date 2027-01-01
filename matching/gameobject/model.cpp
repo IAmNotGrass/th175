@@ -794,8 +794,9 @@ int GameObjectAPI::remove(Node *value) {
     return 0;
 }
 
-// Test the parent again after unlinking. Calls made while fixing a broken
-// link can change the cursor. Preserve the two traversal values at each step.
+// Warning callbacks can affect cursor; the second child-endpoint check reloads parent.
+// The original later tests the parent value after setting it to null (or finding it null),
+// retaining an unreachable ancestor/sibling walk and both traversal values.
 int GameObjectAPI::detach(Node *node) {
     if (!node)
         return 0x80070057;

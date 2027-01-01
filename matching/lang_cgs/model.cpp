@@ -1265,6 +1265,7 @@ int Lexical::reset(const char *text) {
             return 0x80004005;
         strcpy(source, text);
         cursor = source;
+        // Original callers ignore failure; source/cursor stay published if positions is missing.
         positions = new char *[length + 1];
         if (!positions)
             return 0x80004005;
