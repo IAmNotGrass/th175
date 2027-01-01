@@ -1,5 +1,5 @@
 {
-  "base_public_commit": "f8e0d34d43ba5e8b3dd256741d6d40d0e5340528",
+  "base_public_commit": "42c97c41d8f4156b98d8fe7cbe4e628f330b4c0b",
   "files": [
     {
       "path": "matching/audio_xa2/model.cpp",
@@ -63,7 +63,7 @@
     },
     {
       "path": "matching/composition/sprite.hpp",
-      "blob": "7aa9475adc245382b3390ce0619e2bf080b5dedb"
+      "blob": "8788dc28b52d0d7099bc28b23162e38a0d1bb636"
     },
     {
       "path": "matching/composition/support.cpp",
