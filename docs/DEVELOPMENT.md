@@ -109,3 +109,12 @@ node tools/test_web_original_shaders.mjs --game /path/to/th175
 | 独立着色器工具前置检查 | [6453bd9c](https://github.com/IAmNotGrass/th175/commit/6453bd9c2ee8dd385eda195d8c23dac969db0964)：4 项新前置错误夹具触发禁止联网的 mock；独立前置检查入口尚不存在。 | [cdacd857](https://github.com/IAmNotGrass/th175/commit/cdacd8575b9d461d909998056920a9d597a9d0ec)：5/5；未执行真实下载、构建或着色器转换。 |
 
 [普通辅助工具 CI](https://github.com/IAmNotGrass/th175/actions/runs/53196356135/job/164733171563) 已实际通过帧计时两种优化及输入 14/14、SDL 13/13、着色器前置 5/5；[独立依赖缓存 CI](https://github.com/IAmNotGrass/th175/actions/runs/53196082068) 已实际通过 SDL 缓存 9、FreeType 源码缓存 10、对象缓存 18、GIFLIB 缓存 4 项。表格记录各修复当次的本地验收；两条 CI 链接记录后续相应流水线的远端验收。结论仅适用于所列普通范围，不是完整项目运行验收或历史字节匹配进度。
+
+### 普通工程尚待验收
+
+以下是公开接口或静态审查发现的待验收边界，尚未完成生产接入或实际产品验证，不计入历史覆盖。
+
+- 异步工具加载：无效初始化结果后的重新建立行为尚未独立验收。
+- 图片预热调度：重复会话启停时的归属与旧会话取消边界尚未独立验收。
+- 启动器触控取消：待确认实际接入分支后核对双方取消合同；目前未确认相应公开接入，也不声称线上故障或修复。
+- Windows 普通测试入口：实际 SDK 与测试入口的组合及测试结果仍未独立验证。
