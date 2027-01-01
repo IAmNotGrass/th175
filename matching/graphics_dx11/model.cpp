@@ -140,6 +140,8 @@ struct BufferState {
     unsigned size;
     IUnknown *resource;
     void *data;
+    // The stored length is one byte; write accepts unsigned sizes and upload compares this byte to size.
+    // No caller-side size limit has been established.
     unsigned char length, dirty;
 };
 struct Buffer : BufferBase {
@@ -186,6 +188,8 @@ __forceinline int Buffer::clearData() {
         else
             free(state->data);
     }
+    // The historical cleanup releases data but does not clear its pointer, length, or dirty flag.
+    // Repeated cleanup or reuse cannot be assumed safe.
     state->size = 0;
     return 0;
 }
@@ -473,6 +477,7 @@ int PixelShader::slot9() {
             memset(local, 0, sizeof(local));
     }
 
+    // The historical call sequence publishes the new buffer before resize/write, without checking either status.
     Buffer *buffer = new Buffer();
     state->fifth = buffer;
     static_cast<Buffer *>(state->fifth)->resize(state->bytes.last - state->bytes.first, 0);
@@ -1090,6 +1095,7 @@ int ResourcePair::slot8(int *out) {
     return 0;
 }
 inline void *allocateBuffer(unsigned bytes);
+// The historical constructor unwinds its base only; it has no separate rollback for acquired state or shader references.
 ResourcePair::ResourcePair(void *first, void *second) {
     ++resourcePairCount;
     resourceReferences = 1;
@@ -1118,6 +1124,8 @@ ResourcePair::ResourcePair(void *first, void *second) {
         state->auxiliary[0] = pixel;
         if (pixel) {
             pixel->retain();
+            // Preserve the reread after the virtual retain, despite the earlier zero initialization.
+            // No provider contract proves this field cannot change across that call.
             if (state->constantBytes[1] >= 1) {
                 const unsigned bytes = state->constantBytes[1];
                 ++bufferAllocationCount;
@@ -1700,6 +1708,7 @@ int Buffer::write(const void *data, unsigned bytes) {
                 allocator->deallocate(state->data);
             else
                 free(state->data);
+            // The old pointer remains in state until allocation returns; a throw can leave it stale.
             state->data = allocateBuffer(bytes);
             state->length = (unsigned char)bytes;
         }

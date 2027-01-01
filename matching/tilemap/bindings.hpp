@@ -462,7 +462,7 @@ extern "C" int __cdecl writeChip(Vm vm) {
     }
     return 1;
 }
-
+// The map owns each chip; this view expires when its chip or map is invalidated.
 extern "C" int __cdecl readChipList(Vm vm) {
     MapView *map = nullptr;
     boundInstance(vm, 1, map);
@@ -481,7 +481,7 @@ extern "C" int __cdecl readChipList(Vm vm) {
     auto chip = owner->chips.begin[pos].other;
     if (!chip)
         return 0;
-    pushInstance(vm, chipClass, chip);
+    pushInstance(vm, chipClass, chip); // No native retain or release hook is installed.
     return 1;
 }
 extern "C" int __cdecl readLayerList(Vm vm) {

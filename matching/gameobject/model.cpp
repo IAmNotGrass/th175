@@ -2013,7 +2013,7 @@ extern "C" int __cdecl initializeObjectBindings() {
     getAndPopTopObject(vm, root);
     script->pushConstants(vm);
     getAndPopTopObject(vm, constants);
-    // Both VM objects are retained on every iteration in the reference.
+    // Both objects enter Shared's external roots each iteration; Shared shutdown, not COM release, clears them.
     for (int i = 0; i < 10000; i++) {
         script->addRef(vm, &root);
         script->addRef(vm, &constants);
