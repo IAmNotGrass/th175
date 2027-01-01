@@ -15,6 +15,18 @@ on:
       - "matching/test_pe_abi.py"
       - "matching/smoke.py"
       - "matching/fixture.c"
+      - "matching/test_coff.py"
+      - "matching/test_clang_eh.py"
+      - "matching/test_exception_sections.py"
+      - "matching/test_exception_reference_identity.py"
+      - "matching/test_exception_shared_regions.py"
+      - "matching/test_clang_static.py"
+      - "matching/test_clang_static_assoc.py"
+      - "matching/test_library.py"
+      - "matching/test_tlsprobe.py"
+      - "matching/test_clang_probe.py"
+      - "matching/test_catch_graph.py"
+      - "matching/test_jmcprobe_synthetic.py"
       - ".github/workflows/dot-avs-source-review.yml"
 permissions:
   contents: read
@@ -35,5 +47,19 @@ jobs:
           python3 -IB -m unittest discover -s matching -p test_evidence.py -v
           python3 -IB -m unittest discover -s matching -p test_linked_pe.py -v
           python3 -IB -m unittest discover -s matching -p test_pe_abi.py -v
+      - name: COFF, ABI and exception tooling (synthetic only)
+        run: |
+          python3 -IB -m unittest discover -s matching -p test_coff.py -v
+          python3 -IB -m unittest discover -s matching -p test_clang_eh.py -v
+          python3 -IB -m unittest discover -s matching -p test_exception_sections.py -v
+          python3 -IB -m unittest discover -s matching -p test_exception_reference_identity.py -v
+          python3 -IB -m unittest discover -s matching -p test_exception_shared_regions.py -v
+          python3 -IB -m unittest discover -s matching -p test_clang_static.py -v
+          python3 -IB -m unittest discover -s matching -p test_clang_static_assoc.py -v
+          python3 -IB -m unittest discover -s matching -p test_library.py -v
+          python3 -IB -m unittest discover -s matching -p test_tlsprobe.py -v
+          python3 -IB -m unittest discover -s matching -p test_clang_probe.py -v
+          python3 -IB -m unittest discover -s matching -p test_catch_graph.py -v
+          python3 -IB -m unittest discover -s matching -p test_jmcprobe_synthetic.py -v
       - name: Compile-only smoke fixture
         run: python3 -IB matching/smoke.py
