@@ -7,6 +7,14 @@ on:
       - "matching/test_source_review.py"
       - "matching/project.py"
       - "matching/test_project.py"
+      - "matching/reproduce.py"
+      - "matching/test_evidence.py"
+      - "matching/linked_pe.py"
+      - "matching/test_linked_pe.py"
+      - "matching/pe_abi.py"
+      - "matching/test_pe_abi.py"
+      - "matching/smoke.py"
+      - "matching/fixture.c"
       - ".github/workflows/dot-avs-source-review.yml"
 permissions:
   contents: read
@@ -22,3 +30,10 @@ jobs:
         run: python3 -IB -m unittest discover -s matching -p test_source_review.py -v
       - name: Generic project comparison (synthetic fixtures)
         run: python3 -IB -m unittest discover -s matching -p test_project.py -v
+      - name: Generic build evidence and PE metadata (synthetic fixtures)
+        run: |
+          python3 -IB -m unittest discover -s matching -p test_evidence.py -v
+          python3 -IB -m unittest discover -s matching -p test_linked_pe.py -v
+          python3 -IB -m unittest discover -s matching -p test_pe_abi.py -v
+      - name: Compile-only smoke fixture
+        run: python3 -IB matching/smoke.py
