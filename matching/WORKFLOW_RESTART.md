@@ -76,3 +76,15 @@ python3 -I matching/link_avs.py --module input compare <fresh-link-2>/input.avs
 | **合计** | **1,032** | **2,724** | **266** |
 
 前八个使用本轮两个新建且与当前规范源身份一致的实际报告，后四个另做八次完整默认范围的新构建，全部退出 0。已有待定项和独立链接结论前文单列；DynamicTexture 只使用两个独立链接路径，无函数登记入口。命令输出的是“源码待审”工作卡而不是自动源码结案，特别是 20 项核心技术债仍未完成；不将临时报告、私有配置、原始映像或工具上传。
+
+## 本地与公开工作树的逐文件恢复核验
+
+`matching/public_source_manifest.json` 固定当前公开源基线的 214 个 C/C++/Python 工具与源码 Git blob（不包括候选目录和任何私有配置）。`prepare_local_overlay.py` 只从该公共白名单挑选精确匹配的已授权本地源，否则读取指定的公开副本；先核验全部摘要，再在新目录逐文件写入并独立复查。不会下载、修改原始目录或复制白名单外文件。
+
+```
+python3 -IB matching/prepare_local_overlay.py --local-root LOCAL_REPO \
+  --public-root PUBLIC_SPARSE_REPO --manifest matching/public_source_manifest.json \
+  --destination NEW_ABSENT_DIRECTORY --expected-count 214
+```
+
+输出只包括清单源文件，不包含 module/project/link/TOML 配置，没有原始目标、工具链或私有报告。历史静态工作需要授权环境单独提供必要的本地配置和依赖；随机模块新增 header 的两个本地登记项仍按前文恢复。禁止把它们上传。未来接受源码后应重新固定源清单，而不是使用旧摘要掩盖差异。主审独立复跑 16 项纯合成测试通过，包括不接受错误摘要、私有类型路径、符号链接、路径越界、已存在目的路径等条件。该工具不能在输入路径被另一进程恶意并发替换时提供隔离保证，使用时保持源目录稳定。

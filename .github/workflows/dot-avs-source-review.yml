@@ -3,6 +3,9 @@ on:
   push:
     branches: ["dot/avs-workflow-20270101"]
     paths:
+      - "matching/prepare_local_overlay.py"
+      - "matching/test_prepare_local_overlay.py"
+      - "matching/public_source_manifest.json"
       - "matching/source_review.py"
       - "matching/test_source_review.py"
       - "matching/project.py"
@@ -61,5 +64,7 @@ jobs:
           python3 -IB -m unittest discover -s matching -p test_clang_probe.py -v
           python3 -IB -m unittest discover -s matching -p test_catch_graph.py -v
           python3 -IB -m unittest discover -s matching -p test_jmcprobe_synthetic.py -v
+      - name: Verify source-only overlay (synthetic fixtures)
+        run: python3 -IB -m unittest discover -s matching -p test_prepare_local_overlay.py -v
       - name: Compile-only smoke fixture
         run: python3 -IB matching/smoke.py
