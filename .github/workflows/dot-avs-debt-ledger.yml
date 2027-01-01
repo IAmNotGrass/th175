@@ -1,0 +1,98 @@
+name: AVS debt ledger (read-only lint)
+on:
+  push:
+    branches: ["dot/avs-workflow-20270101"]
+    paths:
+      - "matching/**"
+      - ".github/workflows/dot-avs-debt-ledger.yml"
+      - ".github/workflows/dot-avs-ordinary-fixtures.yml"
+      - "notes/01-engine-layout.md"
+      - "docs/DEVELOPMENT.md"
+permissions:
+  contents: read
+jobs:
+  debt-ledger:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          fetch-depth: 32
+          persist-credentials: false
+      - name: Check local markers and prior ledger IDs
+        shell: bash
+        env:
+          PUSH_BEFORE: ${{ github.event.before }}
+        run: |
+          set -euo pipefail
+          ledger=matching/review-candidates/debt-ledger/ledger.json
+          verifier=matching/review-candidates/debt-ledger/verify.py
+          head=$(git rev-parse --verify HEAD)
+          if [[ "$head" != "$GITHUB_SHA" ]]; then
+            echo "Checkout HEAD does not equal the push event SHA." >&2
+            exit 1
+          fi
+          if [[ ! -f "$ledger" || ! -f "$verifier" ]]; then
+            echo "Current debt ledger or its linter is missing." >&2
+            exit 1
+          fi
+          tmp=$(mktemp -d)
+          trap 'rm -rf -- "$tmp"' EXIT
+          git cat-file commit "$head" > "$tmp/head-commit"
+          awk '/^$/ { exit } /^parent / { print $2 }' "$tmp/head-commit" > "$tmp/parents"
+          parents=()
+          mapfile -t parents < "$tmp/parents"
+          declare -A seen=()
+          checked=0
+          
+          check_base() {
+            local base=$1 label=$2 entry previous
+            if [[ ! "$base" =~ ^[0-9a-f]{40}$ ]]; then
+              echo "Invalid $label commit: $base" >&2
+              return 1
+            fi
+            if [[ ${seen[$base]+yes} ]]; then
+              return 0
+            fi
+            seen[$base]=1
+            if ! git cat-file -e "$base^{commit}" || ! git cat-file -e "$base^{tree}"; then
+              echo "$label commit/tree is unavailable in this checkout; history boundary blocker, not a ledger-content result (no extra fetch)." >&2
+              return 1
+            fi
+            entry=$(git ls-tree -r --full-tree "$base" -- "$ledger")
+            if [[ -z "$entry" ]]; then
+              echo "$label tree $base explicitly has no prior ledger; skipping this baseline."
+              return 0
+            fi
+            if [[ $(git cat-file -t "$base:$ledger") != blob ]]; then
+              echo "$label prior ledger is not a file blob." >&2
+              return 1
+            fi
+            previous="$tmp/previous-$base.json"
+            git show "$base:$ledger" > "$previous"
+            echo "Checking stable IDs against $label $base."
+            python3 -IB "$verifier" --root . --ledger "$ledger" --previous "$previous"
+            checked=$((checked+1))
+          }
+          
+          if (( ${#parents[@]} == 0 )); then
+            echo "The current commit has no direct parent."
+          fi
+          for parent in "${parents[@]}"; do
+            check_base "$parent" "direct parent"
+          done
+          before=${PUSH_BEFORE:-}
+          if [[ ! "$before" =~ ^[0-9a-f]{40}$ ]]; then
+            echo "Missing or invalid push-before SHA." >&2
+            exit 1
+          fi
+          if [[ "$before" == 0000000000000000000000000000000000000000 ]]; then
+            echo "New ref: the push event has no prior branch SHA."
+          else
+            check_base "$before" "push-before"
+          fi
+          if (( checked == 0 )); then
+            echo "No checked base contains a ledger; explicitly running without --previous."
+            python3 -IB "$verifier" --root . --ledger "$ledger"
+          fi
+          echo "Local marker and supplied-ledger ID-presence checks only; not closure or historical byte verification."
