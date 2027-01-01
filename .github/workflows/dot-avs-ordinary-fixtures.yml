@@ -1,0 +1,52 @@
+name: AVS ordinary fixtures (synthetic)
+on:
+  push:
+    branches: ["dot/avs-workflow-20270101"]
+    paths:
+      - "matching/vspace/model.cpp"
+      - "matching/input/model.cpp"
+      - "matching/review-candidates/round7/ordinary-regression/geometry-prepared.py"
+      - "matching/review-candidates/round7/ordinary-regression/status-driver.cpp"
+      - "matching/review-candidates/round7/ordinary-regression/status-synthetic.cpp"
+      - "matching/review-candidates/round7/input-state/input-menu-state.py"
+      - "matching/review-candidates/round8/morton-regression/morton-regression.py"
+      - "matching/review-candidates/round8/morton-regression/morton-fixture.cpp"
+      - ".github/workflows/dot-avs-ordinary-fixtures.yml"
+permissions:
+  contents: read
+jobs:
+  ordinary-fixtures:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    strategy:
+      fail-fast: false
+      matrix:
+        compiler: ["g++", "clang++"]
+    env:
+      CXX: ${{ matrix.compiler }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - name: Verify host compiler
+        run: |
+          command -v "$CXX"
+          "$CXX" --version
+      - name: Prepared ordinary geometry (host synthetic)
+        run: |
+          python3 -IB matching/review-candidates/round7/ordinary-regression/geometry-prepared.py matching/vspace/model.cpp --compiler "$CXX"
+      - name: Independent numeric status contract (host synthetic)
+        run: |
+          d=matching/review-candidates/round7/ordinary-regression
+          out=$(mktemp -d)
+          trap 'rm -rf -- "$out"' EXIT
+          for opt in -O0 -O2; do
+            "$CXX" -std=c++17 -Wall -Wextra -Werror "$opt" "$d/status-driver.cpp" "$d/status-synthetic.cpp" -o "$out/status"
+            "$out/status"
+          done
+      - name: Ordinary menu state (host synthetic)
+        run: |
+          python3 -IB matching/review-candidates/round7/input-state/input-menu-state.py matching/input/model.cpp --compiler "$CXX"
+      - name: Ordinary Morton sorting (host synthetic)
+        run: |
+          python3 -IB matching/review-candidates/round8/morton-regression/morton-regression.py matching/vspace/model.cpp --compiler "$CXX"
