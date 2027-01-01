@@ -13,3 +13,5 @@
 ```sh
 python3 -IB test_font_curve.py matching/font_ft/model.cpp
 ```
+
+历史复验固定于曲线表扩展前的公开规范（[28dddb76](https://github.com/IAmNotGrass/th175/commit/28dddb761c9bf6b9a46b6abbc482bbec79f76214)）及其候选补丁。后续正常度量独立澄清了旧占位 flags 等状态类型；此处测试原样保存，若在更晚规范上移植曲线方法，应相应更新普通 fixture 中的占位字段并完整重验。

@@ -1,0 +1,65 @@
+--- a/matching/font_ft/model.cpp
++++ b/matching/font_ft/model.cpp
+@@ -30,16 +30,51 @@
+     }
+ };
+ 
++// Partial public FreeType x86 records; only the observed fields are modeled.
++struct GlyphMetricsView {
++    long width, height;
++    long horiBearingX, horiBearingY, horiAdvance;
++    long vertBearingX, vertBearingY, vertAdvance;
++};
++struct GlyphBitmapView {
++    // This caller compares the bitmap dimensions as signed 32-bit values.
++    int rows, width;
++};
++struct GlyphSlotView {
++    unsigned char reserved00[0x18];
++    GlyphMetricsView metrics;
++    unsigned char reserved38[0x14];
++    GlyphBitmapView bitmap;
++};
++struct FaceView {
++    unsigned char reserved00[0x54];
++    GlyphSlotView *glyph;
++};
++struct FontHandle {
++    FaceView *face;
++};
++static_assert(__builtin_offsetof(FontHandle, face) == 0x00, "font handle face");
++static_assert(__builtin_offsetof(FaceView, glyph) == 0x54, "FreeType glyph slot");
++static_assert(__builtin_offsetof(GlyphSlotView, metrics) == 0x18, "FreeType metrics");
++static_assert(__builtin_offsetof(GlyphMetricsView, horiAdvance) == 0x10, "horizontal advance");
++static_assert(__builtin_offsetof(GlyphMetricsView, vertAdvance) == 0x1c, "vertical advance");
++static_assert(__builtin_offsetof(GlyphSlotView, bitmap) == 0x4c, "FreeType bitmap");
++static_assert(__builtin_offsetof(GlyphBitmapView, rows) == 0x00, "bitmap rows");
++static_assert(__builtin_offsetof(GlyphBitmapView, width) == 0x04, "bitmap width");
++
+ struct State {
+-    unsigned flags;
++    FontHandle *handle;
+     FontName name;
+-    unsigned char reserved[8];
++    unsigned char reserved[4];
++    int field20;
+     int field24, field28;
+     unsigned char field2c, field2d, field2e;
+     float field30;
+     unsigned char curveTable[256];
+ };
++static_assert(__builtin_offsetof(State, handle) == 0x00, "font handle");
+ static_assert(__builtin_offsetof(State, name) == 0x04, "font name");
++static_assert(__builtin_offsetof(State, field20) == 0x20, "font metric threshold");
+ static_assert(__builtin_offsetof(State, field24) == 0x24, "first integer property");
+ static_assert(__builtin_offsetof(State, field2c) == 0x2c, "first byte property");
+ static_assert(__builtin_offsetof(State, field30) == 0x30, "float property");
+@@ -74,7 +109,7 @@
+     virtual int slot17(float);
+     virtual float get30();
+     virtual void slot19();
+-    virtual void slot20();
++    virtual int slot20(int *, int *);
+     virtual void slot21();
+     virtual ~FontAPI_FT();
+ };
