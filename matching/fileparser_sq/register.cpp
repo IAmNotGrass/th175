@@ -1,0 +1,70 @@
+#include "csv_api.hpp"
+extern "C" {
+extern ScriptApi *scriptApi;
+extern ScriptObject csvClass;
+extern const char invalidInstance[], invalidArguments[];
+int __cdecl nextIndexCallback(Vm);
+int __cdecl getCallback(Vm);
+int __cdecl setCallback(Vm);
+int __cdecl indexGetCallback(Vm);
+int __cdecl insertRowCallback(Vm);
+int __cdecl deleteRowCallback(Vm);
+int __cdecl swapRowCallback(Vm);
+int __cdecl insertColumnCallback(Vm);
+int __cdecl deleteColumnCallback(Vm);
+int __cdecl insertCellCallback(Vm);
+int __cdecl deleteCellCallback(Vm);
+
+__declspec(selectany) extern const char nextIndexName[] = "_nexti";
+__declspec(selectany) extern const char getName[] = "get";
+__declspec(selectany) extern const char setName[] = "set";
+__declspec(selectany) extern const char indexGetName[] = "_get";
+__declspec(selectany) extern const char insertRowName[] = "insert_row";
+__declspec(selectany) extern const char deleteRowName[] = "delete_row";
+__declspec(selectany) extern const char swapRowName[] = "swap_row";
+__declspec(selectany) extern const char insertColumnName[] = "insert_column";
+__declspec(selectany) extern const char deleteColumnName[] = "delete_column";
+__declspec(selectany) extern const char insertCellName[] = "insert_cell";
+__declspec(selectany) extern const char deleteCellName[] = "delete_cell";
+int __cdecl registerCsv(Vm vm) {
+    scriptApi->newClass(vm, 0);
+    scriptApi->pushString(vm, nextIndexName, -1);
+    scriptApi->closure(vm, nextIndexCallback, 0);
+    scriptApi->newSlot(vm, -3, 0);
+    scriptApi->pushString(vm, getName, -1);
+    scriptApi->closure(vm, getCallback, 0);
+    scriptApi->newSlot(vm, -3, 0);
+    scriptApi->pushString(vm, setName, -1);
+    scriptApi->closure(vm, setCallback, 0);
+    scriptApi->newSlot(vm, -3, 0);
+    scriptApi->pushString(vm, indexGetName, -1);
+    scriptApi->closure(vm, indexGetCallback, 0);
+    scriptApi->newSlot(vm, -3, 0);
+    scriptApi->pushString(vm, insertRowName, -1);
+    scriptApi->closure(vm, insertRowCallback, 0);
+    scriptApi->newSlot(vm, -3, 0);
+    scriptApi->pushString(vm, deleteRowName, -1);
+    scriptApi->closure(vm, deleteRowCallback, 0);
+    scriptApi->newSlot(vm, -3, 0);
+    scriptApi->pushString(vm, swapRowName, -1);
+    scriptApi->closure(vm, swapRowCallback, 0);
+    scriptApi->newSlot(vm, -3, 0);
+    scriptApi->pushString(vm, insertColumnName, -1);
+    scriptApi->closure(vm, insertColumnCallback, 0);
+    scriptApi->newSlot(vm, -3, 0);
+    scriptApi->pushString(vm, deleteColumnName, -1);
+    scriptApi->closure(vm, deleteColumnCallback, 0);
+    scriptApi->newSlot(vm, -3, 0);
+    scriptApi->pushString(vm, insertCellName, -1);
+    scriptApi->closure(vm, insertCellCallback, 0);
+    scriptApi->newSlot(vm, -3, 0);
+    scriptApi->pushString(vm, deleteCellName, -1);
+    scriptApi->closure(vm, deleteCellCallback, 0);
+    scriptApi->newSlot(vm, -3, 0);
+    scriptApi->getObject(vm, -1, &csvClass);
+    scriptApi->addRef(vm, &csvClass);
+    scriptApi->pop(vm, 1);
+    registerRows(vm);
+    return 0;
+}
+}
