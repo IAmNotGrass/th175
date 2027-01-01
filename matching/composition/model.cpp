@@ -622,6 +622,16 @@ namespace AVS {
 namespace Composition {
 extern const char dotError[] = "invalid arguments. (USAGE: _composition_create_dot();)";
 
+// Preserve the common host-call sequence; failure cleanup and ownership still require review.
+__forceinline void pushScriptInstanceWithReleaseHook(void *vm, const ScriptObject &classHandle,
+                                                    void *object, int(__cdecl *releaseHook)(void *)) {
+    squirrel->pushObject(vm, classHandle);
+    squirrel->createInstance(vm, -1);
+    squirrel->remove(vm, -2);
+    squirrel->setInstance(vm, -1, object);
+    squirrel->setReleaseHook(vm, -1, releaseHook);
+}
+
 int __cdecl releaseScriptObject(void *p) {
     if (p)
         static_cast<IUnknown *>(p)->release();
@@ -633,11 +643,7 @@ int __cdecl createDotCallback(void *vm) {
     void *dot = instance->getDot();
     if (!dot)
         return 0;
-    squirrel->pushObject(vm, dotClass);
-    squirrel->createInstance(vm, -1);
-    squirrel->remove(vm, -2);
-    squirrel->setInstance(vm, -1, dot);
-    squirrel->setReleaseHook(vm, -1, releaseScriptObject);
+    pushScriptInstanceWithReleaseHook(vm, dotClass, dot, releaseScriptObject);
     return 1;
 }
 
@@ -662,11 +668,7 @@ int __cdecl createCanvasCallback(void *vm) {
     void *canvas = instance->getCanvas(size);
     if (!canvas)
         return 0;
-    squirrel->pushObject(vm, canvasClass);
-    squirrel->createInstance(vm, -1);
-    squirrel->remove(vm, -2);
-    squirrel->setInstance(vm, -1, canvas);
-    squirrel->setReleaseHook(vm, -1, releaseCanvas);
+    pushScriptInstanceWithReleaseHook(vm, canvasClass, canvas, releaseCanvas);
     return 1;
 }
 
@@ -784,11 +786,7 @@ int __cdecl createSpriteCallback(void *vm) {
     void *sprite = instance->createSprite(resource, left, top, width, height, centerX, centerY);
     if (!sprite)
         return squirrel->error(vm, spriteNullError);
-    squirrel->pushObject(vm, dotClass);
-    squirrel->createInstance(vm, -1);
-    squirrel->remove(vm, -2);
-    squirrel->setInstance(vm, -1, sprite);
-    squirrel->setReleaseHook(vm, -1, releaseScriptObject);
+    pushScriptInstanceWithReleaseHook(vm, dotClass, sprite, releaseScriptObject);
     return 1;
 }
 
@@ -798,11 +796,7 @@ int __cdecl createTextboxCallback(void *vm) {
     void *box = instance->createTextbox();
     if (!box)
         return 0;
-    squirrel->pushObject(vm, textboxClass);
-    squirrel->createInstance(vm, -1);
-    squirrel->remove(vm, -2);
-    squirrel->setInstance(vm, -1, box);
-    squirrel->setReleaseHook(vm, -1, releaseScriptObject);
+    pushScriptInstanceWithReleaseHook(vm, textboxClass, box, releaseScriptObject);
     return 1;
 }
 int __cdecl rippleCallback(void *) {
@@ -887,11 +881,7 @@ int __cdecl createFramepointerCallback(void *vm) {
         static_cast<FrameSet *>(static_cast<IUnknown *>(factoryObject))->release();
         if (!pointer)
             return 0;
-        squirrel->pushObject(vm, framePointerClass);
-        squirrel->createInstance(vm, -1);
-        squirrel->remove(vm, -2);
-        squirrel->setInstance(vm, -1, pointer);
-        squirrel->setReleaseHook(vm, -1, releaseScriptObject);
+        pushScriptInstanceWithReleaseHook(vm, framePointerClass, pointer, releaseScriptObject);
         squirrel->top(vm);
         squirrel->pushString(vm, keyframeName, -1);
         squirrel->pushObject(vm, keyframeClass);
@@ -1076,11 +1066,7 @@ int __cdecl createCharacterCallback(void *vm) {
     void *character = instance->createCharacter(args.name, args.index, &options, 0);
     if (!character)
         return 0;
-    squirrel->pushObject(vm, dotClass);
-    squirrel->createInstance(vm, -1);
-    squirrel->remove(vm, -2);
-    squirrel->setInstance(vm, -1, character);
-    squirrel->setReleaseHook(vm, -1, releaseScriptObject);
+    pushScriptInstanceWithReleaseHook(vm, dotClass, character, releaseScriptObject);
     return 1;
 }
 
