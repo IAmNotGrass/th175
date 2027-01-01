@@ -37,12 +37,14 @@ struct State {
     int field24, field28;
     unsigned char field2c, field2d, field2e;
     float field30;
+    unsigned char curveTable[256];
 };
 static_assert(__builtin_offsetof(State, name) == 0x04, "font name");
 static_assert(__builtin_offsetof(State, field24) == 0x24, "first integer property");
 static_assert(__builtin_offsetof(State, field2c) == 0x2c, "first byte property");
 static_assert(__builtin_offsetof(State, field30) == 0x30, "float property");
-static_assert(sizeof(State) == 0x34, "state prefix");
+static_assert(__builtin_offsetof(State, curveTable) == 0x34, "curve table offset");
+static_assert(sizeof(State) == 0x134, "known state prefix through curve table");
 
 // Slot and property numbers stand in for names not established by the interface.
 class FontAPI_FT {

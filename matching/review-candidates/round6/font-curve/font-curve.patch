@@ -1,0 +1,46 @@
+--- a/matching/font_ft/model.cpp
++++ b/matching/font_ft/model.cpp
+@@ -1,4 +1,5 @@
+ extern "C" int __cdecl copyString(char *, unsigned, const char *);
++extern "C" double __cdecl pow(double, double);
+ extern "C" long __cdecl _InterlockedIncrement(volatile long *);
+ extern "C" long __cdecl _InterlockedDecrement(volatile long *);
+ #pragma intrinsic(_InterlockedIncrement, _InterlockedDecrement)
+@@ -37,12 +38,14 @@
+     int field24, field28;
+     unsigned char field2c, field2d, field2e;
+     float field30;
++    unsigned char curveTable[256];
+ };
+ static_assert(__builtin_offsetof(State, name) == 0x04, "font name");
+ static_assert(__builtin_offsetof(State, field24) == 0x24, "first integer property");
+ static_assert(__builtin_offsetof(State, field2c) == 0x2c, "first byte property");
+ static_assert(__builtin_offsetof(State, field30) == 0x30, "float property");
+-static_assert(sizeof(State) == 0x34, "state prefix");
++static_assert(__builtin_offsetof(State, curveTable) == 0x34, "curve table offset");
++static_assert(sizeof(State) == 0x134, "known state prefix through curve table");
+ 
+ // Slot and property numbers stand in for names not established by the interface.
+ class FontAPI_FT {
+@@ -144,6 +147,21 @@
+ unsigned char FontAPI_FT::get2e() {
+     return state->field2e;
+ }
++int FontAPI_FT::slot17(float value) {
++    state->field30 = value;
++    for (int i = 0; i < 256; ++i) {
++        const double normalized = static_cast<double>(i) / 255.0;
++        int shade = static_cast<int>(static_cast<double>(
++            static_cast<int>(pow(normalized, static_cast<double>(value)) * 255.0) * 2) / 1.9);
++        if (shade > 255)
++            shade = 255;
++        if (shade < 0)
++            shade = 0;
++        state->curveTable[i] = static_cast<unsigned char>(
++            i < 15 ? (shade & 0xf0) : (shade | 0x0f));
++    }
++    return 0;
++}
+ float FontAPI_FT::get30() {
+     return state->field30;
+ }
