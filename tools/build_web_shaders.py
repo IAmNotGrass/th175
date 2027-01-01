@@ -6,6 +6,7 @@ import json
 import os
 from pathlib import Path
 import shutil
+import stat
 import subprocess
 import sys
 import tarfile
@@ -25,6 +26,88 @@ def windows_tar_member(member, path):
         # Extended-length Windows paths require backslash separators.
         return checked.replace(name=checked.name.replace('/', '\\'))
     return None
+
+
+def extraction_root_for(root):
+    extraction_root = root.resolve()
+    if os.name == 'nt':
+        # Some upstream shader fixture paths exceed Windows MAX_PATH.
+        absolute = str(extraction_root)
+        if not absolute.startswith('\\\\?\\'):
+            if absolute.startswith('\\\\'):
+                absolute = 'UNC\\' + absolute[2:]
+            extraction_root = Path('\\\\?\\' + absolute)
+    return extraction_root
+
+
+def cache_directory(path):
+    """Whether an existing path is an ordinary, non-linked directory."""
+    try:
+        info = path.lstat()
+    except FileNotFoundError:
+        return False
+    reparse = getattr(info, 'st_file_attributes', 0) & getattr(stat, 'FILE_ATTRIBUTE_REPARSE_POINT', 0)
+    if not stat.S_ISDIR(info.st_mode) or reparse:
+        raise ValueError(f'Invalid shader source directory: {path}; existing cache preserved')
+    return True
+
+
+def source_tree_identity(directory):
+    entries = {}
+
+    def visit(path):
+        name = path.relative_to(directory).as_posix()
+        info = path.lstat()
+        mode = info.st_mode
+        if stat.S_ISLNK(mode):
+            entries[name] = ('link', os.readlink(path))
+        elif getattr(info, 'st_file_attributes', 0) & getattr(stat, 'FILE_ATTRIBUTE_REPARSE_POINT', 0):
+            raise ValueError(f'Unexpected shader source reparse entry: {name}')
+        elif stat.S_ISDIR(mode):
+            entries[name] = ('directory',)
+            for child in sorted(path.iterdir()):
+                visit(child)
+        elif stat.S_ISREG(mode):
+            digest = hashlib.sha256()
+            with path.open('rb') as stream:
+                while block := stream.read(1024 * 1024):
+                    digest.update(block)
+            executable = bool(mode & stat.S_IXUSR) if os.name == 'posix' else None
+            entries[name] = ('file', executable, digest.hexdigest())
+        else:
+            raise ValueError(f'Unexpected shader source entry: {name}')
+
+    visit(directory)
+    return entries
+
+
+def ensure_source_directory(archive, directory):
+    """Validate a prepared cache against an already verified archive.
+
+    Callers must serialize writers. Names, types, file bytes, literal links and
+    the POSIX file owner-executable bit are checked, not other modes, timestamp,
+    owner or hard-link inode identity.
+    """
+    extraction_root = extraction_root_for(directory.parent)
+    cached = extraction_root / directory.name
+    cache_directory(cached)
+    with tempfile.TemporaryDirectory(dir=extraction_root) as staging:
+        with tarfile.open(archive) as source:
+            source.extractall(staging, filter=windows_tar_member if os.name == 'nt' else 'data')
+        reference = Path(staging) / directory.name
+        if not cache_directory(reference):
+            raise ValueError(f'Shader archive does not contain {directory.name}')
+        expected = source_tree_identity(reference)
+        if cache_directory(cached):
+            actual = source_tree_identity(cached)
+            changes = sorted(name for name in expected.keys() | actual.keys()
+                             if expected.get(name) != actual.get(name))
+            if changes:
+                raise ValueError(f'Shader source tree differs from pinned archive: {directory.name}: '
+                                 f'{", ".join(changes)}; existing cache preserved')
+        else:
+            reference.replace(cached)
+    return directory
 
 
 def build_environment(sdk):
@@ -110,20 +193,7 @@ def build(project,sdk,output):
             temporary.replace(archive)
         if hashlib.sha256(archive.read_bytes()).hexdigest()!=digest:raise ValueError(name+' archive checksum mismatch')
         directory=root/(name+'-'+commit)
-        if not directory.is_dir():
-            extraction_root = root.resolve()
-            if os.name == 'nt':
-                # Some upstream shader fixture paths exceed Windows MAX_PATH.
-                absolute = str(extraction_root)
-                if not absolute.startswith('\\\\?\\'):
-                    if absolute.startswith('\\\\'):
-                        absolute = 'UNC\\' + absolute[2:]
-                    extraction_root = Path('\\\\?\\' + absolute)
-            with tempfile.TemporaryDirectory(dir=extraction_root) as staging:
-                with tarfile.open(archive) as source:
-                    source.extractall(staging, filter=windows_tar_member if os.name == 'nt' else 'data')
-                (Path(staging) / directory.name).replace(extraction_root / directory.name)
-        directories.append(directory)
+        directories.append(ensure_source_directory(archive, directory))
     target=project/'work/web-shader-build'
     subprocess.run([sys.executable,emcmake,cmake,'-S',str(project/'tools/web-shader'),'-B',str(target),'-G','Ninja','-DCMAKE_BUILD_TYPE=Release','-DCMAKE_CXX_FLAGS=-O2 -fwasm-exceptions','-DCMAKE_C_FLAGS=-O2 -fwasm-exceptions',f'-DGLSLANG_SOURCE={directories[0]}',f'-DCROSS_SOURCE={directories[3]}',f'-DTOOLS_SOURCE={directories[1]}',f'-DHEADERS_SOURCE={directories[2]}'],env=env,check=True)
     subprocess.run([cmake,'--build',str(target),'--target','shader-compiler','shader-compiler-node','--parallel','4'],env=env,check=True)
