@@ -1,0 +1,48 @@
+--- /dev/null
++++ b/matching/fileparser_sq/fileparser_ref.hpp
+@@ -0,0 +1,8 @@
++#pragma once
++
++struct Id;
++struct Ref {
++    virtual int __stdcall query(const Id &, void **) = 0;
++    virtual unsigned __stdcall retain() = 0;
++    virtual unsigned __stdcall release() = 0;
++};
+--- a/matching/fileparser_sq/script.hpp
++++ b/matching/fileparser_sq/script.hpp
+@@ -1,12 +1,7 @@
+ #pragma once
+ // ABI sketch for fileparser_sq. Slot names follow the shared Squirrel host ABI.
+ 
+-struct Id;
+-struct Ref {
+-    virtual int __stdcall query(const Id &, void **) = 0;
+-    virtual unsigned __stdcall retain() = 0;
+-    virtual unsigned __stdcall release() = 0;
+-};
++#include "fileparser_ref.hpp"
+ using Vm = Ref *;
+ using Callback = int(__cdecl *)(Vm);
+ using ReleaseHook = int(__cdecl *)(void *, int);
+--- a/matching/fileparser_sq/lifetime.cpp
++++ b/matching/fileparser_sq/lifetime.cpp
+@@ -1,8 +1,4 @@
+-struct Service {
+-    virtual int __stdcall query(const void *, void **);
+-    virtual unsigned __stdcall retain();
+-    virtual unsigned __stdcall release();
+-};
++#include "fileparser_ref.hpp"
+ // Inferred x86 Squirrel callbacks. Compile with the pinned MSVC /Od /ZI /JMC /RTC1 flags.
+ struct Vm;
+ struct Object {
+@@ -53,7 +49,7 @@
+     return 1;
+ }
+ int __cdecl releaseService(void *context) {
+-    Service *service = static_cast<Service *>(context);
++    Ref *service = static_cast<Ref *>(context);
+     if (service)
+         service->release();
+     return 0;
