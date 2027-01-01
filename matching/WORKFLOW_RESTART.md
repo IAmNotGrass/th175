@@ -145,3 +145,5 @@ python3 -IB matching/workflow.py pending MODULE DEFAULT1 DEFAULT2 PENDING1 PENDI
 
 
 FrameSet 既有序列化记录类型在两次实际默认比较与两次含待定比较全部保留原结果（新匹配仍为 0）。固定公开源码清单因此刷新到 588fe3a8，仍含 220 个源/工具文件。其余恢复与 No-private 约束不变。
+
+图形着色器 Buffer 状态类型澄清已由两份默认及两份含待定历史报告复验，原记录逐项相同，新增匹配为 0。固定公开清单更新为 1a06ad36 的 220 文件，源代码与工具均按清单恢复；其余恢复约束不变。
