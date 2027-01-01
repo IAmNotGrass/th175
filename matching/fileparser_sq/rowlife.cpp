@@ -3,18 +3,7 @@ struct Vm;
 struct ScriptObject {
     unsigned type, value;
 };
-struct FileInstance {
-    virtual int __stdcall query(const void *, void **);
-    virtual unsigned __stdcall retain();
-    virtual unsigned __stdcall release();
-    virtual int row();
-    virtual int column();
-};
-struct IndexRef {
-    FileInstance *owner;
-    int index;
-};
-static_assert(sizeof(IndexRef) == 8, "x86 index reference");
+#include "index_ref.hpp"
 struct ScriptApi {
     void *beforeTop[29];
     int(__cdecl *top)(Vm *);

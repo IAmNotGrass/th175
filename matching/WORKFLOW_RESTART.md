@@ -96,3 +96,11 @@ python3 -IB matching/prepare_local_overlay.py --local-root LOCAL_REPO \
 本轮已用完整固定公开树单独补齐这三组历史验收。各模块原始源码和固定当前公开源码各两次新函数构建及原 workflow review 均通过，所有普通、映射及异常节结果数组四份逐项相等。三组各保持原有 28/88/0、73/421/4、105/136/8，未新增匹配。Input 和 TileMap 各有原始与公开规范两次独立链接，原项目比较分别保持 Input 4 次 exit 1、TileMap 4 次 exit 0；两者原加载 .text/.rsrc/.reloc、布局与 ABI 数据保持，raw 全节仍 false。六种生成物配对每模块都只有 .rdata 19–20 个调试时间戳/GUID 字节差异，非调试区无新增差异。最终整个固定公开源码的跨模块声明检查再次退出 0。
 
 公开恢复工具的 16 项合成回归 CI 也已完成，运行 53107791673，成功。完整源树和临时历史验证仍不需要上传任何私有配置、工具链、报告或原件。
+
+## FileParser 类型定义一致化
+
+getindex、rowget、rowlife 三个编译单元共享同一 owner 指针及 IndexRef，但此前分别定义了同名且成员声明不一致的 FileInstance，构成跨翻译单元的类型不一致。选用已经存在的完整声明作为共享 `index_ref.hpp`，三个构造、访问、释放调用逻辑和所有权策略不改，ABI 约束明确。
+
+候选与源基线分别有 Windows x86 Clang 的三组源码 LLVM IR 对照，六次编译通过并各对逐字一致；主审独立运行 x86 类型/布局静态断言通过。实际历史 MSVC debug 函数候选独立两次均 28 个插件函数、88 条登记、0 异常节全部通过，原 workflow review 0；当前规范基线与两份候选全部普通结果对象数组精确相等。此模块无独立整映像清单，不可申报该层验收。已合入真实类型修正，D02 类注册/VM 引用等其余核心语义仍待审，不新增匹配率。
+
+实际历史构建须在本地授权 `fileparser_sq/module.toml` 的 `[debug_headers]` 中为 getindex、rowget、rowlife 每个单元各增加一次 `index_ref.hpp` 依赖；保持已有私有配置的其余字段，不上传完整配置。

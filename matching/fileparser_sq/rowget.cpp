@@ -1,19 +1,6 @@
 // Static reconstruction of the index instance's _get callback.
 struct Vm;
-struct FileInstance {
-    virtual int __stdcall query(const void *, void **);
-    virtual unsigned __stdcall retain();
-    virtual unsigned __stdcall release();
-    virtual int row();
-    virtual int column();
-    virtual const char *cell(int, int);
-    virtual void slot6();
-    virtual int codepage();
-};
-struct IndexRef {
-    FileInstance *owner;
-    int index;
-};
+#include "index_ref.hpp"
 struct ScriptApi {
     unsigned char pad70[0x70];
     void(__cdecl *remove)(Vm *, int);

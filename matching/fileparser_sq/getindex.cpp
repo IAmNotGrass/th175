@@ -3,20 +3,7 @@ struct Vm;
 struct ScriptObject {
     unsigned type, value;
 };
-struct FileInstance {
-    virtual int __stdcall query(const void *, void **);
-    virtual unsigned __stdcall retain();
-    virtual unsigned __stdcall release();
-    virtual int row();
-    virtual int column();
-    virtual void slot5();
-    virtual void slot6();
-    virtual int codepage();
-};
-struct IndexRef {
-    FileInstance *owner;
-    int index;
-};
+#include "index_ref.hpp"
 using ReleaseHook = int(__cdecl *)(void *, int);
 struct ScriptApi {
     unsigned char pad70[0x70];
