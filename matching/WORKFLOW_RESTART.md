@@ -1,0 +1,36 @@
+# 从公开工作分支恢复 AVS 验收工作
+
+已独立验证两个层面：
+
+- 从公开提交 de95760 完全重新取得合成测试所需 12 个文件，按 Git tree 核对每个文件摘要和长度，不使用原项目配置，在临时目录分别执行以下五组命令，61/61 通过；临时目录已清理。
+- 从公开提交 48954f9 重新取得核心工具的 19 个 Python 依赖文件，在无私有配置及模块目录的新临时环境中，以下两个 CLI 均可正常显示帮助并退出 0。证明工具源代码及启动依赖可恢复，不等于可执行历史映像验收。
+
+```sh
+for test in test_source_review.py test_project.py test_evidence.py test_linked_pe.py test_pe_abi.py; do
+  python3 -IB -m unittest discover -s matching -p "$test" -v || exit 1
+done
+python3 -IB matching/smoke.py
+python3 -IB matching/functions.py --help
+python3 -IB matching/link_avs.py --help
+```
+
+公开 GitHub CI 的上述五组单元测试和自写样本 smoke 已成功运行。独立临时云环境缺 Clang，故没有在那里重复执行 smoke，不将合成样本当作游戏验收。
+
+## D08 示例：恢复历史静态复验
+
+必须由授权环境另行提供：原件及已固定历史映像、模块和链接登记配置（函数/CRT/ABI/映像范围和构建参数）、相应历史编译与链接工具链、独立新目录以及私有完整构建报告。公开仓库刻意不包含这些私有输入和工具二进制。不要上传原始材料或把缺失配置替换成虚构数据。工作流启动与合成 CI 不依赖私有配置。
+
+在所有实际输入齐备且身份经过核对时，按现有工作流执行：
+
+```sh
+python3 -IB matching/workflow.py plan input
+python3 -IB matching/functions.py --module input --out <fresh-dir-1>
+python3 -IB matching/functions.py --module input --out <fresh-dir-2>
+python3 -IB matching/workflow.py review input <fresh-dir-1> <fresh-dir-2>
+python3 -IB matching/link_avs.py --module input build --out <fresh-link-1>
+python3 -I matching/link_avs.py --module input compare <fresh-link-1>/input.avs
+python3 -IB matching/link_avs.py --module input build --out <fresh-link-2>
+python3 -I matching/link_avs.py --module input compare <fresh-link-2>/input.avs
+```
+
+同样分别执行原基线及候选，不使用旧产物冒充独立构建；生成产物只静态比较，不加载或运行。D08 已实际验证每组 73 个插件函数、421 条结果、4 条异常节全部通过；四次链接构建成功，完整代码节匹配，布局及 ABI 保持。历史严格全映像比较四次仍失败，差异类别一致；基线与候选生成物交叉 .text/.data/.rsrc/.reloc 全一致，.rdata 只有调试时间戳/PDB GUID 19–20 字节差异。保留原失败，不重新定义通过。D08 数字键映射仍待审，新增匹配覆盖率为零。详细分项见技术债台账。
