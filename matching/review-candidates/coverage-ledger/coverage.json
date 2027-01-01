@@ -1,0 +1,68 @@
+{
+  "schema_version": 1,
+  "scope": "pass12m-22-mapped-text",
+  "metric": "mapped_text_virtual_bytes_coverage_lower_bound",
+  "denominator": {
+    "avs_images": 21,
+    "avs_code_bytes": 3598321,
+    "game_images": 1,
+    "game_code_bytes": 413722,
+    "total_code_bytes": 4012043
+  },
+  "historical_baseline": {
+    "deduplicated_complete_text_bytes": 857042,
+    "additional_complete_function_and_exception_code_bytes": 156076,
+    "additional_static_runtime_code_bytes": 134528,
+    "additional_freetype_code_bytes": 16420,
+    "covered_code_bytes": 1164066
+  },
+  "verified_delta": {
+    "by_module": {
+      "audio_xa2": {
+        "complete_functions": 2,
+        "net_code_bytes": 81,
+        "old_union_overlap_bytes": 0
+      },
+      "transcoder_icu": {
+        "complete_functions": 2,
+        "net_code_bytes": 21,
+        "old_union_overlap_bytes": 0
+      },
+      "lang_squirrel3.1": {
+        "complete_functions": 2,
+        "net_code_bytes": 12,
+        "old_union_overlap_bytes": 0
+      }
+    },
+    "complete_functions": 6,
+    "old_union_overlap_bytes": 0,
+    "new_range_overlap_bytes": 0,
+    "net_code_bytes": 114
+  },
+  "current": {
+    "covered_code_bytes": 1164180,
+    "coverage_percent_lower_bound": 29.017137
+  },
+  "data_evidence": {
+    "verified_literals": 20,
+    "byte_count": 278,
+    "included_in_code_metric": false,
+    "overall_coverage_percent": null
+  },
+  "whole_file": {
+    "coverage_percent": null,
+    "reason": "Original standalone plugin disk files are incomplete; game.exe has no independent candidate build. PE headers, data, gaps, padding and trailing bytes require separate full-file verification."
+  },
+  "independent_review": {
+    "historical_union_recomputed": true,
+    "new_ranges_same_scope": true,
+    "new_ranges_nonoverlapping": true,
+    "aggregate_confirmed": true
+  },
+  "next_notification_threshold": {
+    "percentage_point_step": 10,
+    "minimum_net_new_code_bytes": 401205,
+    "covered_code_bytes": 1565385,
+    "coverage_percent_lower_bound": 39.017154
+  }
+}
