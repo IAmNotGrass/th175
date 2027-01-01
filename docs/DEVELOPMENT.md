@@ -1,6 +1,6 @@
 # 开发与构建
 
-[README](../README.md) · [移植计划](../PLAN.md) · [启动器验收](../notes/30-launcher-gate.md)
+[README](../README.md) · [移植计划](../PLAN.md) · [启动器验收](../notes/30-launcher-gate.md) · [第三方依赖维护规则](DEPENDENCY_POLICY.md)
 
 ## 依赖
 
