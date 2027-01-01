@@ -1,4 +1,5 @@
 """Offline checks for source review preparation. No private inputs required."""
+from copy import deepcopy
 from hashlib import sha256
 import json
 from pathlib import Path
@@ -18,18 +19,22 @@ class ReviewTests(unittest.TestCase):
         self.dirs = [self.root / name for name in ("one", "two")]
         self.module = self.root / "sample"
         self.module.mkdir()
-        config = b'source="model.cpp"\nsha256="sample"\nsnapshot="image"\nflags=["/O2"]\n'
+        config = b'source="model.cpp"\nsha256="sample"\nsnapshot="image"\nflags=["/O2"]\npending=["unverified"]\n'
         (self.module / "module.toml").write_bytes(config)
-        (self.module / "symbols.csv").write_bytes(b"")
+        this_registry = b"rva,size,kind,name,symbol\n0x10,1,plugin,f,f\n0x20,2,plugin,unverified,unverified\n"
+        (self.module / "symbols.csv").write_bytes(this_registry)
         (self.module / "model.cpp").write_bytes(b"void f() {}")
         self.report = dict(kind="mapped-function-comparison", module="sample", passed=True,
-                           scope="plugin-only", plugin_functions=1, excluded_pending=["unverified"],
+                           scope="plugin-only", plugin_functions=1, plugin_bytes=1, crt_functions=0, crt_bytes=0,
+                           literal_bytes=0, vtable_bytes=0, excluded_pending=["unverified"],
                            snapshot="image", snapshot_sha256="sample", config_sha256=sha256(config).hexdigest(),
-                           symbols_sha256=sha256(b"").hexdigest(), object_sha256=sha256(b"obj").hexdigest(),
+                           symbols_sha256=sha256(this_registry).hexdigest(), object_sha256=sha256(b"obj").hexdigest(),
                            build=dict(sources={"model.cpp": sha256(b"void f() {}").hexdigest()},
                                       compiler_sha256="compiler", steps=[dict(command=["cl", "/O2"])]),
-                           results=[dict(name="f", identical=True, size=1, built_size=1,
-                                         candidate_sha256="a", reference_sha256="a", differing_bytes=0)])
+                           results=[dict(name="f", rva="0x10", kind="plugin", identical=True, size=1, built_size=1,
+                                         candidate_sha256=sha256(b"synthetic").hexdigest(),
+                                         reference_sha256=sha256(b"synthetic").hexdigest(), differing_bytes=0,
+                                         relocations=[])])
         for path in self.dirs:
             path.mkdir()
             (path / "model.obj").write_bytes(b"obj")
@@ -46,6 +51,9 @@ class ReviewTests(unittest.TestCase):
         text = review.card(*self.prepare())
         self.assertIn("源码待审", text)
         self.assertIn("unverified", text)
+        self.assertIn("不能证明构建过程独立", text)
+        self.assertIn("未独立确认完整应有范围或重算字节", text)
+        self.assertIn("未重新解释符号或重算对象字节", text)
 
     def test_shared_build(self):
         with self.assertRaises(ValueError):
@@ -73,6 +81,169 @@ class ReviewTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "异常节"):
             self.prepare()
 
+    def test_matching_invalid_digest_values(self):
+        row = self.report["results"][0]
+        original = row["candidate_sha256"]
+        for value in (None, "", "a", [], {}, "G" * 64, "a" * 63, "a" * 65):
+            with self.subTest(value=value):
+                row["candidate_sha256"] = row["reference_sha256"] = value
+                self.save()
+                with self.assertRaisesRegex(ValueError, "未完整匹配"):
+                    self.prepare()
+        row["candidate_sha256"] = row["reference_sha256"] = original
+        self.save()
+        self.prepare()
+
+    def test_one_invalid_digest(self):
+        row = self.report["results"][0]
+        row["reference_sha256"] = None
+        self.save()
+        with self.assertRaisesRegex(ValueError, "未完整匹配"):
+            self.prepare()
+
+    def make_exceptions(self):
+        digest = sha256(b"synthetic-exception").hexdigest()
+        common = dict(owner="owner", symbol="handler", region="code", rva="0x100",
+                      size=4, handler_offset=0, identical=True, difference_offsets=[],
+                      relocations=[], candidate_sha256=digest, reference_sha256=digest)
+        shared = dict(common, owner="shared", shared_with="owner")
+        data = dict(common, symbol="frame", region="data", rva="0x200", size=8)
+        return dict(passed=True, results=[common, shared, data], code_bytes=4, data_bytes=8)
+
+    def test_exception_internal_fields_and_shared_totals(self):
+        ex = self.make_exceptions()
+        review.validate_exception_report(ex)
+        ex["code_bytes"] = 8
+        with self.assertRaisesRegex(ValueError, "异常节计数不一致"):
+            review.validate_exception_report(ex)
+
+    def configure_shared_exceptions(self, *, data_only=False):
+        config_path = self.module / "module.toml"
+        config = config_path.read_text() + (
+            '\n[[exception_sections]]\nowner="root-symbol"\n'
+            '\n[[exception_sections]]\nowner="other-symbol"\n')
+        config += ('shared_data_with' if data_only else 'shared_with') + '="root-symbol"\n'
+        config_path.write_text(config)
+        self.report["config_sha256"] = sha256(config.encode()).hexdigest()
+        registry_path = self.module / "symbols.csv"
+        self.set_registry(registry_path.read_bytes().replace(b",f,f\n", b",f,root-symbol\n") +
+                          b"0x30,1,plugin,shared-owner,other-symbol\n")
+        self.report["results"].append(dict(self.report["results"][0], rva="0x30", name="shared-owner"))
+        self.report.update(plugin_functions=2, plugin_bytes=2)
+        ex = self.make_exceptions()
+        code, shared, data = ex["results"]
+        code["owner"] = data["owner"] = "f"
+        shared.update(owner="shared-owner", shared_with="root-symbol")
+        if data_only:
+            shared.pop("shared_with")
+            shared["rva"] = "0x300"
+            ex["code_bytes"] += shared["size"]
+        ex["results"].append(dict(data, owner="shared-owner", shared_with="root-symbol"))
+        self.report["exception_sections"] = ex
+        self.save()
+        return ex
+
+    def test_configured_shared_code_and_data_targets_use_registry_names(self):
+        self.configure_shared_exceptions()
+        a, sources, cfg = self.prepare()
+        self.assertIn("4 项异常节记录", review.card(a, sources, cfg))
+
+    def test_configured_data_only_sharing_preserves_own_code_count(self):
+        self.configure_shared_exceptions(data_only=True)
+        a, _, _ = self.prepare()
+        self.assertEqual(a["exception_sections"]["code_bytes"], 8)
+
+    def test_shared_ghost_or_missing_marker_is_rejected(self):
+        baseline = deepcopy(self.configure_shared_exceptions())
+        for value in ("ghost", None):
+            with self.subTest(value=value):
+                ex = self.report["exception_sections"] = deepcopy(baseline)
+                if value is None:
+                    del ex["results"][1]["shared_with"]
+                    ex["code_bytes"] += ex["results"][1]["size"]
+                else:
+                    ex["results"][1]["shared_with"] = value
+                self.save()
+                with self.assertRaisesRegex(ValueError, "共享异常节清单与配置不一致"):
+                    self.prepare()
+
+    def test_shared_canonical_absence_and_range_or_hash_difference(self):
+        baseline = deepcopy(self.configure_shared_exceptions())
+        for field, value in ((None, None), ("rva", "0x101"), ("size", 3),
+                             ("digest", sha256(b"other").hexdigest())):
+            with self.subTest(field=field):
+                ex = self.report["exception_sections"] = deepcopy(baseline)
+                if field is None:
+                    ex["code_bytes"] -= ex["results"][0]["size"]
+                    del ex["results"][0]
+                elif field == "digest":
+                    ex["results"][1]["candidate_sha256"] = value
+                    ex["results"][1]["reference_sha256"] = value
+                else:
+                    ex["results"][1][field] = value
+                self.save()
+                with self.assertRaisesRegex(ValueError, "共享异常节与独立目标范围或摘要不一致"):
+                    self.prepare()
+
+    def test_unconfigured_shared_rows_cannot_reduce_totals(self):
+        self.report["exception_sections"] = self.make_exceptions()
+        self.save()
+        with self.assertRaisesRegex(ValueError, "共享异常节清单与配置不一致"):
+            self.prepare()
+
+    def test_relocation_record_shapes_and_offsets(self):
+        ordinary = dict(self.report["results"][0], size=8, built_size=8)
+        valid = [{"offset": 0, "symbol": "f", "type": "REL32"},
+                 {"offset": 4, "symbol": ["object", 0], "type": "DIR32"}]
+        review.validate_relocations(dict(ordinary, relocations=valid))
+        for refs in (None, [{}], [dict(valid[0], offset=-1)], [dict(valid[0], offset=5)],
+                     [dict(valid[0], type="invalid")], [dict(valid[0], symbol=[])],
+                     [valid[0], valid[0]]):
+            with self.subTest(refs=refs), self.assertRaisesRegex(ValueError, "重定位"):
+                review.validate_relocations(dict(ordinary, relocations=refs))
+        row = self.make_exceptions()["results"][0]
+        review.validate_relocations(dict(row, relocations=[[0, "x", 6]]), exception=True)
+        for refs in ([[0, "x"]], [[0, "x", 99]], [[1, "x", 6]], [[0, [], 6]],
+                     [[0, "x", 6], [0, "y", 20]]):
+            with self.subTest(refs=refs), self.assertRaisesRegex(ValueError, "重定位"):
+                review.validate_relocations(dict(row, relocations=refs), exception=True)
+
+    def test_duplicate_exception_owner_region(self):
+        ex = self.report["exception_sections"] = self.make_exceptions()
+        ex["results"].append(dict(ex["results"][0]))
+        ex["code_bytes"] += 4
+        self.save()
+        with self.assertRaisesRegex(ValueError, "重复异常节结果"):
+            self.prepare()
+
+    def test_exception_bad_rows(self):
+        for changed, msg in [
+            (None, "异常节结果记录无效"),
+            ([], "异常节结果记录无效"),
+            ({"owner": "owner"}, "异常节结果字段无效"),
+        ]:
+            with self.subTest(changed=changed):
+                ex = self.report["exception_sections"] = self.make_exceptions()
+                ex["results"][0] = changed
+                self.save()
+                with self.assertRaisesRegex(ValueError, msg):
+                    self.prepare()
+        ex = self.report["exception_sections"] = self.make_exceptions()
+        ex["results"] = {}
+        self.save()
+        with self.assertRaisesRegex(ValueError, "异常节结果清单无效"):
+            self.prepare()
+
+    def test_exception_bad_digest_and_report_contradiction(self):
+        for key, value in (("candidate_sha256", None), ("reference_sha256", "G" * 64),
+                           ("identical", False), ("difference_offsets", [1])):
+            with self.subTest(key=key):
+                ex = self.report["exception_sections"] = self.make_exceptions()
+                ex["results"][0][key] = value
+                self.save()
+                with self.assertRaisesRegex(ValueError, "异常节记录未完整匹配"):
+                    self.prepare()
+
     def test_incomplete_match(self):
         self.report["results"][0]["built_size"] = 2
         self.save()
@@ -84,6 +255,147 @@ class ReviewTests(unittest.TestCase):
         self.save()
         with self.assertRaisesRegex(ValueError, "预编译"):
             self.prepare()
+
+    def test_omitted_registered_result_after_counter_adjustment(self):
+        path = self.module / "symbols.csv"
+        self.set_registry(path.read_bytes() + b"0x30,2,plugin,another,another\n")
+        with self.assertRaisesRegex(ValueError, "结果清单与登记不一致"):
+            self.prepare()
+
+    def test_duplicate_ordinary_result_even_when_totals_agree(self):
+        self.report["results"].append(dict(self.report["results"][0]))
+        self.report["plugin_functions"] = 2
+        self.report["plugin_bytes"] = 2
+        self.save()
+        with self.assertRaisesRegex(ValueError, "重复结果"):
+            self.prepare()
+
+    def test_wrong_counter(self):
+        for key in review.COUNTERS:
+            with self.subTest(key=key):
+                self.report[key] += 1
+                self.save()
+                with self.assertRaisesRegex(ValueError, "结果计数不一致"):
+                    self.prepare()
+                self.report[key] -= 1
+
+    def test_bool_is_not_counter(self):
+        self.report["plugin_functions"] = True
+        self.save()
+        with self.assertRaisesRegex(ValueError, "结果计数不一致"):
+            self.prepare()
+
+    def test_contradictory_first_difference(self):
+        self.report["results"][0]["first_difference"] = {"offset": 0}
+        self.save()
+        with self.assertRaisesRegex(ValueError, "未完整匹配"):
+            self.prepare()
+
+    def test_mixed_plugin_crt_literal_vtable_counters(self):
+        path = self.module / "symbols.csv"
+        self.set_registry(path.read_bytes() +
+                          b"0x30,2,crt,f,other\n0x40,3,literal,value,value\n0x50,4,vtable,table,table\n")
+        row = self.report["results"][0]
+        for address, size, kind, name in (("0x30", 2, "crt", "f"),
+                                          ("0x40", 3, "literal", "value"),
+                                          ("0x50", 4, "vtable", "table")):
+            self.report["results"].append(dict(row, rva=address, size=size, built_size=size,
+                                                kind=kind, name=name))
+        self.report.update(scope="crt-and-plugin", crt_functions=1, crt_bytes=2, literal_bytes=3, vtable_bytes=4)
+        self.save()
+        self.prepare()
+        self.report["scope"] = "plugin-only"
+        self.save()
+        with self.assertRaisesRegex(ValueError, "构建范围与登记不一致"):
+            self.prepare()
+
+    def test_result_address_not_in_registry(self):
+        self.report["results"][0]["rva"] = "0x11"
+        self.save()
+        with self.assertRaisesRegex(ValueError, "结果清单与登记不一致"):
+            self.prepare()
+
+    def test_excluded_pending_cannot_be_invented(self):
+        self.report["excluded_pending"] = ["unverified", "invented"]
+        self.save()
+        with self.assertRaisesRegex(ValueError, "待定项排除清单不一致"):
+            self.prepare()
+
+    def set_registry(self, data):
+        (self.module / "symbols.csv").write_bytes(data)
+        self.report["symbols_sha256"] = sha256(data).hexdigest()
+        self.save()
+
+    def test_include_pending_requires_its_result(self):
+        self.report["excluded_pending"] = []
+        self.save()
+        with self.assertRaisesRegex(ValueError, "结果清单与登记不一致"):
+            self.prepare()
+        self.report["results"].append(dict(self.report["results"][0], rva="0x20",
+                                            name="unverified", size=2, built_size=2))
+        self.report.update(plugin_functions=2, plugin_bytes=3)
+        self.save()
+        self.prepare()
+
+    def test_external_and_zero_vtable_do_not_contribute(self):
+        path = self.module / "symbols.csv"
+        self.set_registry(path.read_bytes() + b"0x30,0,external,callee,callee\n0x40,0,vtable,table,table\n")
+        self.prepare()
+
+    def test_unknown_inventory_schema_fails_closed(self):
+        path = self.module / "symbols.csv"
+        self.set_registry(path.read_bytes().replace(b"rva", b"address", 1))
+        with self.assertRaisesRegex(ValueError, "登记字段未知"):
+            self.prepare()
+
+    def test_mapped_results_checked_and_not_counted(self):
+        registry = (self.module / "symbols.csv").read_bytes()
+        cfg = dict(pending=["unverified"], ltcg={"map_aliases": {"alias": "f"}})
+        alias = dict(self.report["results"][0], name="alias")
+        self.report["mapped_bodies"] = [alias]
+        self.assertEqual(review.result_inventory(self.report),
+                         review.expected_inventory(self.report, self.module, cfg, registry))
+        alias["identical"] = False
+        with self.assertRaisesRegex(ValueError, "未完整匹配"):
+            review.result_inventory(self.report)
+        alias["identical"] = True
+        self.report["mapped_bodies"] = []
+        self.assertNotEqual(review.result_inventory(self.report),
+                            review.expected_inventory(self.report, self.module, cfg, registry))
+
+    def test_clang_units_results_keep_identity(self):
+        registry = (self.module / "symbols.csv").read_bytes()
+        cfg = dict(pending=["unverified"], clang_units={"other": {"functions": ["f"]}})
+        result = self.report["results"][0]
+        result["unit"] = "other"
+        self.assertEqual(review.result_inventory(self.report),
+                         review.expected_inventory(self.report, self.module, cfg, registry))
+        result.pop("unit")
+        self.assertNotEqual(review.result_inventory(self.report),
+                            review.expected_inventory(self.report, self.module, cfg, registry))
+
+    def test_debug_runtime_registry_is_bound(self):
+        registry = (self.module / "symbols.csv").read_bytes()
+        cfg = dict(pending=["unverified"], debug_units=["allocate"])
+        data = b"rva,size,kind,name,symbol\n0x30,1,crt,other,other\n"
+        (self.module / "allocate.csv").write_bytes(data)
+        runtime = {}
+        for idx, group in enumerate(("exception", "bad_alloc", "deleting")):
+            address = hex(0x40 + idx * 16)
+            groupdata = f"rva,size,kind,name,symbol\n{address},1,crt,{group},{group}\n".encode()
+            (self.module / (group + ".csv")).write_bytes(groupdata)
+            runtime[group] = dict(passed=True, symbols_sha256=sha256(groupdata).hexdigest())
+            self.report["results"].append(dict(self.report["results"][0], name=group, rva=address,
+                                                kind="crt", unit="allocate"))
+        self.report["results"].append(dict(self.report["results"][0], name="other", rva="0x30",
+                                            kind="crt", unit="allocate"))
+        self.report.update(crt_functions=4, crt_bytes=4, debug_units={
+            "allocate": dict(symbols_sha256=sha256(data).hexdigest(), runtime=runtime)})
+        self.assertEqual(review.result_inventory(self.report),
+                         review.expected_inventory(self.report, self.module, cfg, registry))
+        (self.module / "bad_alloc.csv").write_bytes(b"changed")
+        with self.assertRaisesRegex(ValueError, "摘要不符"):
+            review.expected_inventory(self.report, self.module, cfg, registry)
 
     def test_lexical_prompts(self):
         text = """// reinterpret_cast<int>(reinterpret_cast<int>(a))
