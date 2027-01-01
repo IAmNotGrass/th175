@@ -288,14 +288,14 @@ struct ScriptService : IUnknown {
     int(__cdecl *getBool)(void *, int, int *);
     void *reservedf8[3];
     int(__cdecl *setTypeTag)(void *, int, void *);
-    int(__cdecl *getType)(void *, int, int *);
+    int(__cdecl *getType)(void *, int, void **);
     void(__cdecl *setReleaseHook)(void *, int, int(__cdecl *)(void *));
     void *reserved110[6];
-    void(__cdecl *setInstance)(void *, int, void *);
+    int(__cdecl *setInstance)(void *, int, void *);
     int(__cdecl *getUserPointer)(void *, int, void **, void *);
     void *reserved130;
     int(__cdecl *newClass)(void *, int);
-    void(__cdecl *createInstance)(void *, int);
+    int(__cdecl *createInstance)(void *, int);
     void *reserved13c[8];
     void(__cdecl *pushRoot)(void *);
     void *reserved160;
@@ -763,9 +763,9 @@ extern int spriteType;
 int __cdecl createSpriteCallback(void *vm) {
     if (squirrel->top(vm) - 1 != 7)
         return squirrel->error(vm, spriteError);
-    int type;
+    void *type;
     squirrel->getType(vm, 2, &type);
-    if (type != spriteType)
+    if (type != reinterpret_cast<void *>(spriteType))
         return squirrel->error(vm, spriteTypeError);
     void *resource = nullptr;
     squirrel->getUserPointer(vm, 2, &resource, nullptr);
