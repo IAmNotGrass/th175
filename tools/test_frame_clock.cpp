@@ -94,6 +94,38 @@ int main(){
         FrameClock clock;frame(clock,1000);clock.advance(1100);clock.reset();
         assert(!clock.due() && frame(clock,1100+1000.0/60)==1);
     }
+    {   // A paused clock may receive no callbacks until it resumes.
+        for(bool lock:{true,false}){
+            FrameClock clock;clock.set_lock(lock);
+            assert(frame(clock,1000)==1);
+            clock.reset();clock.reset();
+            assert(!clock.due() && clock.lock_enabled==lock);
+            const double owed=clock.advance(5000);
+            assert(std::fabs(owed-FrameClock::step)<1e-6);
+            assert(clock.due());clock.take();assert(!clock.due());
+        }
+    }
+    {   // Preserve the learned refresh lock, but do not count paused refreshes.
+        FrameClock clock;double now=1000;
+        for(int i=0;i<600;++i){now+=FrameClock::step/2;frame(clock,now);}
+        assert(clock.per_step==2);
+        clock.reset();clock.reset();now+=5000;
+        assert(!clock.due());
+        const double owed=clock.advance(now);
+        assert(std::fabs(owed-FrameClock::step)<1e-6);
+        assert(clock.due());clock.take();assert(!clock.due() && clock.per_step==2);
+        assert(frame(clock,now+FrameClock::step/2)==0);
+        assert(frame(clock,now+FrameClock::step)==1 && clock.per_step==2);
+    }
+    {   // Isolated resumed callbacks are not measurements of display refreshes.
+        FrameClock clock;double now=1000;
+        for(int i=0;i<600;++i){now+=FrameClock::step/2;frame(clock,now);}
+        assert(clock.per_step==2);
+        for(int i=0;i<300;++i){
+            clock.reset();now+=5000;
+            assert(frame(clock,now)==1 && clock.per_step==2);
+        }
+    }
     // The refresh lock. With timestamps a few ms late and refreshes dropped, the locked clock
     // keeps every picture `k` refreshes apart, whatever the phase of the loop's first call;
     // counting time moves some by a refresh, at some phases (at 120 Hz about 16% of pictures

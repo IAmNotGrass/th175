@@ -45,10 +45,11 @@ struct FrameClock {
     // A display frame at `now` (ms). Returns what is owed before the cap, which the loop uses
     // to tell a hitch from a device that cannot keep up.
     double advance(double now){
-        if(!started){last=now-step;started=true;}
+        const bool continuous=started;
+        if(!started){last=now-step;if(per_step)vsync=last;started=true;}
         const double gap=std::max(0.0,now-last);
         last=now;
-        observe(gap,now);
+        if(continuous)observe(gap,now);
         double credit=gap;
         if(per_step){
             const double nominal=step/per_step;
@@ -74,7 +75,7 @@ struct FrameClock {
     bool due()const{return remaining+(per_step?step/per_step*0.5:slack)>=step;}
     void take(){remaining-=step;}
     // Paused or hidden: that time is not owed.
-    void reset(){remaining=0;skew=0;}
+    void reset(){remaining=0;skew=0;started=false;}
     // The refresh lock on or off (Module._th175_frame_lock, to compare it with the time count).
     void set_lock(bool on){lock_enabled=on;if(!on){per_step=0;steady=0;strays=0;skew=0;}}
 private:
