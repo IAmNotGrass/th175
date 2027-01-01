@@ -8,7 +8,8 @@
 | --- | --- | --- |
 | Emscripten | 7.0.1 | `EMSDK` 指向已激活的 SDK |
 | Python | 3.10 以上，需提供 `tarfile.data_filter` | 建议使用 3.12 以上。构建脚本用 `python3 -I` 运行 |
-| CMake、Ninja | 3.20 以上 | 编译浏览器里的着色器编译器 |
+| CMake | 3.22.1 以上（固定的 [glslang](https://github.com/KhronosGroup/glslang/blob/168d452a4f460d24b588fed08477a81c44ee27a1/CMakeLists.txt) 与 [SPIRV-Tools](https://github.com/KhronosGroup/SPIRV-Tools/blob/b707790a898e44038547df54580022fc1cf89c3d/CMakeLists.txt) 要求） | 编译浏览器里的着色器编译器；已独立实测 3.31.6 |
+| Ninja | 需有可用的 Ninja | 已独立实测 1.12.1 |
 | Squirrel | 3.1（3.1 稳定版，文件日期 2016-03-27） | 源码放在 `squirrel-3.1/`，构建不下载；按原版改哈希表的初始大小（`run_entry_probe.squirrel_as_original`，第 22 篇第十三轮）之后，按 `tools/prepare_squirrel.py` 里固定的源码树哈希核对 |
 | FreeType | 2.10.4，与原版 font_ft 相同 | `tools/prepare_freetype.py`，归档 SHA-256 固定 |
 | GIFLIB | 6.1.3 | `tools/prepare_giflib.py`，归档 SHA-256 固定 |
