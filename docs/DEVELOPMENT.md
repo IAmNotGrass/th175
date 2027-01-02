@@ -2,6 +2,8 @@
 
 [README](../README.md) · [移植计划](../PLAN.md) · [启动器验收](../notes/30-launcher-gate.md) · [第三方依赖维护规则](DEPENDENCY_POLICY.md)
 
+本项目当前希望验收的是原作者正式公告的最新 PC 版本（本次核对为 [1.15，2023-03-01](https://tasofro.net/log2023.html)）；其具体 Steam 构建身份，以及既往匹配统计是否对应这一版本，尚未独立确认。
+
 ## 依赖
 
 | 依赖 | 版本与来源 | 准备 |
