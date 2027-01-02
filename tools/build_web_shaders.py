@@ -203,7 +203,7 @@ def build(project,sdk,output):
         directory=root/(name+'-'+commit)
         directories.append(ensure_source_directory(archive, directory))
     target=tool_build_directory(project,sdk)
-    subprocess.run([sys.executable,emcmake,cmake,'-S',str(project/'tools/web-shader'),'-B',str(target),'-G','Ninja','-DCMAKE_BUILD_TYPE=Release','-DCMAKE_CXX_FLAGS=-O2 -fwasm-exceptions','-DCMAKE_C_FLAGS=-O2 -fwasm-exceptions',f'-DGLSLANG_SOURCE={directories[0]}',f'-DCROSS_SOURCE={directories[3]}',f'-DTOOLS_SOURCE={directories[1]}',f'-DHEADERS_SOURCE={directories[2]}'],env=env,check=True)
+    subprocess.run([sys.executable,emcmake,cmake,'-S',str(project/'tools/web-shader'),'-B',str(target),'-G','Ninja','-DCMAKE_BUILD_TYPE=Release','-DCMAKE_CXX_FLAGS=-fwasm-exceptions','-DCMAKE_C_FLAGS=-fwasm-exceptions',f'-DGLSLANG_SOURCE={directories[0]}',f'-DCROSS_SOURCE={directories[3]}',f'-DTOOLS_SOURCE={directories[1]}',f'-DHEADERS_SOURCE={directories[2]}'],env=env,check=True)
     subprocess.run([cmake,'--build',str(target),'--target','shader-compiler','shader-compiler-node','--parallel','4'],env=env,check=True)
     metadata=dict(schema='th175/web-shader-tools/1',embeddedGameAssets=False,sources=[dict(name=n,commit=c,archiveSha256=h) for n,c,h,_ in SOURCES],sourceSha256=hashlib.sha256((project/'tools/web_shader_compiler.cpp').read_bytes()+(project/'tools/web-shader/CMakeLists.txt').read_bytes()).hexdigest(),wasmBytes=(target/'shader-compiler.wasm').stat().st_size)
     publish_tools(target, output, directories, metadata)
