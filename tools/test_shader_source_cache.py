@@ -4,6 +4,7 @@ import hashlib
 import io
 import os
 from pathlib import Path
+import shutil
 import stat
 import tarfile
 import tempfile
@@ -23,7 +24,7 @@ class ShaderSourceCacheTest(unittest.TestCase):
         self.archive = self.root / 'demo.tar.gz'
         self.write_archive(self.archive)
 
-    def write_archive(self, archive, name='demo-r', root_file=False, with_link=False):
+    def write_archive(self, archive, name='demo-r', root_file=False, with_link=False, long_file=()):
         def add_dir(tar, path):
             info = tarfile.TarInfo(path)
             info.type = tarfile.DIRTYPE;info.mode = 0o755
@@ -41,6 +42,10 @@ class ShaderSourceCacheTest(unittest.TestCase):
             add_file(tar,name+'/src/a.c',b'ordinary text A\n')
             add_file(tar,name+'/LICENSE',b'ordinary license\n')
             add_file(tar,name+'/helper.sh',b'ordinary executable text\n',0o755)
+            if long_file:
+                for depth in range(1,len(long_file)):
+                    add_dir(tar,'/'.join((name,*long_file[:depth])))
+                add_file(tar,'/'.join((name,*long_file)),b'ordinary text A\n')
             if with_link:
                 info = tarfile.TarInfo(name+'/alias')
                 info.type = tarfile.SYMTYPE;info.linkname = 'src/a.c'
@@ -64,6 +69,61 @@ class ShaderSourceCacheTest(unittest.TestCase):
 
     def assert_no_staging(self):
         self.assertTrue(all(not p.is_dir() or p==self.directory for p in self.root.iterdir()))
+
+    @unittest.skipUnless(os.name=='nt','Windows extended-path fixture')
+    def test_windows_long_path_cache(self):
+        parts=tuple(f'directory_{i:02d}_'+('x'*38) for i in range(7))+('ordinary.txt',)
+        self.write_archive(self.archive,long_file=parts)
+        archive_digest=hashlib.sha256(self.archive.read_bytes()).hexdigest()
+        self.assertGreater(len(str(self.directory.joinpath(*parts))),260)
+        prefix='\\\\?\\'
+        absolute=str(self.root.resolve())
+        if absolute.startswith(prefix):
+            expected_root=Path(absolute)
+        elif absolute.startswith('\\\\'):
+            expected_root=Path(prefix+'UNC\\'+absolute[2:])
+        else:
+            expected_root=Path(prefix+absolute)
+        self.addCleanup(shutil.rmtree,expected_root)
+        self.assertEqual(str(shaders.extraction_root_for(self.root)),str(expected_root))
+        leaf=expected_root.joinpath(self.directory.name,*parts)
+        relative='/'.join(parts)
+        archived_name=self.directory.name+'/'+relative
+        observations=[]
+        real_filter=shaders.windows_tar_member
+        def observe(member,destination):
+            is_leaf=member.name==archived_name
+            checked=real_filter(member,destination)
+            if is_leaf:
+                observations.append((Path(destination),None if checked is None else checked.name))
+            return checked
+        def assert_observation(number):
+            self.assertEqual(len(observations),number)
+            staging,checked_name=observations[-1]
+            self.assertTrue(str(staging).startswith(prefix))
+            self.assertEqual(staging.parent,expected_root)
+            self.assertEqual(checked_name,archived_name.replace('/','\\'))
+            self.assertFalse(staging.exists())
+        with patch.object(shaders,'windows_tar_member',new=observe):
+            self.assertEqual(self.prepare(),self.directory)
+            assert_observation(1)
+            self.assertEqual(leaf.read_bytes(),b'ordinary text A\n')
+            os.utime(leaf,(1234567890,1234567890))
+            before=leaf.stat().st_mtime_ns
+            self.assertEqual(self.prepare(),self.directory)
+            assert_observation(2)
+            self.assertEqual(leaf.read_bytes(),b'ordinary text A\n')
+            self.assertEqual(leaf.stat().st_mtime_ns,before)
+            leaf.write_bytes(b'ordinary text B\n')
+            before=leaf.stat().st_mtime_ns
+            with self.assertRaises(ValueError) as rejected:
+                self.prepare()
+            assert_observation(3)
+            self.assertIn(relative,str(rejected.exception))
+            self.assertEqual(leaf.read_bytes(),b'ordinary text B\n')
+            self.assertEqual(leaf.stat().st_mtime_ns,before)
+        self.assertEqual(hashlib.sha256(self.archive.read_bytes()).hexdigest(),archive_digest)
+        self.assert_no_staging()
 
     def test_existing_directory_was_accepted_by_previous_skip_order(self):
         # Reproduce only the previous 'is_dir -> skip extraction' rule.

@@ -51,3 +51,23 @@ jobs:
         run: python3 -IB -m unittest discover -s tools -p test_shader_tool_publication.py -v
       - name: Standalone shader source cache
         run: python3 -IB -m unittest discover -s tools -p test_shader_source_cache.py -v
+  ordinary-source-cache-windows:
+    runs-on: windows-2022
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - name: Verify checked-out revision
+        run: |
+          if ((git rev-parse HEAD) -ne $env:GITHUB_SHA) { throw 'Unexpected checkout' }
+          python --version
+      - name: Require Windows extended-path case (no skip)
+        run: >-
+          python -IB -c "import os,sys,unittest; assert os.name=='nt';
+          loader=unittest.TestLoader();
+          loader.testNamePatterns=['test_shader_source_cache.ShaderSourceCacheTest.test_windows_long_path_cache'];
+          suite=loader.discover('tools','test_shader_source_cache.py'); assert suite.countTestCases()==1;
+          result=unittest.TextTestRunner(verbosity=2).run(suite);
+          sys.exit(0 if result.wasSuccessful() and result.testsRun==1 and not result.skipped else 1)"
