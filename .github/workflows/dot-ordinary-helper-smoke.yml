@@ -71,3 +71,75 @@ jobs:
           suite=loader.discover('tools','test_shader_source_cache.py'); assert suite.countTestCases()==1;
           result=unittest.TextTestRunner(verbosity=2).run(suite);
           sys.exit(0 if result.wasSuccessful() and result.testsRun==1 and not result.skipped else 1)"
+  ordinary-frame-clock-windows:
+    runs-on: windows-2022
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+          fetch-depth: 1
+          lfs: false
+          submodules: false
+          sparse-checkout: |
+            /tools/frame_clock.hpp
+            /tools/test_frame_clock.cpp
+          sparse-checkout-cone-mode: false
+      - name: Verify checked-out revision
+        shell: pwsh
+        run: |
+          if ((git rev-parse HEAD) -ne $env:GITHUB_SHA) { throw 'Unexpected checkout' }
+      - name: Build ordinary FrameClock tests for Windows x86
+        shell: cmd
+        run: |
+          call "C:\Program Files\Microsoft Visual Studio\2022\Enterprise\VC\Auxiliary\Build\vcvarsall.bat" x64_x86 10.0.26100.0 -vcvars_ver=14.29 || exit /b 1
+          if not "%VCToolsVersion:~0,6%"=="14.29." exit /b 1
+          if /i not "%VSCMD_ARG_TGT_ARCH%"=="x86" exit /b 1
+          if /i not "%WindowsSDKVersion%"=="10.0.26100.0\" if /i not "%WindowsSDKVersion%"=="10.0.26100.0" exit /b 1
+          echo VCToolsVersion=%VCToolsVersion%
+          echo WindowsSDKVersion=%WindowsSDKVersion%
+          echo UCRTVersion=%UCRTVersion%
+          set "CL="
+          set "_CL_="
+          set "LINK="
+          set "_LINK_="
+          if not defined VCToolsInstallDir exit /b 1
+          set "MSVC_ROOT=%VCToolsInstallDir%"
+          if "%MSVC_ROOT:~-1%"=="\" set "MSVC_ROOT=%MSVC_ROOT:~0,-1%"
+          set "MSVC_BIN=%MSVC_ROOT%\bin\Hostx64\x86"
+          if not exist "%MSVC_BIN%\cl.exe" exit /b 1
+          if not exist "%MSVC_BIN%\link.exe" exit /b 1
+          set "PATH=%MSVC_BIN%;%PATH%"
+          where cl || exit /b 1
+          where link || exit /b 1
+          mkdir "%RUNNER_TEMP%\ordinary-frame-clock" || exit /b 1
+          pushd "%RUNNER_TEMP%\ordinary-frame-clock" || exit /b 1
+          "%MSVC_BIN%\cl.exe" -Bv /std:c++17 /EHsc /MD /fp:precise /W4 /UNDEBUG /Od /Fe"frame-clock-od.exe" /Fo"frame-clock-od.obj" "%GITHUB_WORKSPACE%\tools\test_frame_clock.cpp" || exit /b 1
+          "%MSVC_BIN%\cl.exe" /std:c++17 /EHsc /MD /fp:precise /W4 /UNDEBUG /O2 /Fe"frame-clock-o2.exe" /Fo"frame-clock-o2.obj" "%GITHUB_WORKSPACE%\tools\test_frame_clock.cpp" || exit /b 1
+          popd
+      - name: Require x86 and run both assertion suites
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $dir = Join-Path $env:RUNNER_TEMP 'ordinary-frame-clock'
+          foreach ($name in 'frame-clock-od.exe','frame-clock-o2.exe') {
+            $exe = Join-Path $dir $name
+            $bytes = [IO.File]::ReadAllBytes($exe)
+            if ($bytes.Length -lt 64 -or [BitConverter]::ToUInt16($bytes, 0) -ne 0x5a4d) {
+              throw "${name}: not an MZ executable"
+            }
+            $off = [BitConverter]::ToInt32($bytes, 0x3c)
+            if ($off -lt 64 -or $off -gt ($bytes.Length - 26) -or
+                [BitConverter]::ToUInt32($bytes, $off) -ne 0x00004550 -or
+                [BitConverter]::ToUInt16($bytes, ($off + 4)) -ne 0x014c -or
+                [BitConverter]::ToUInt16($bytes, ($off + 20)) -lt 2 -or
+                [BitConverter]::ToUInt16($bytes, ($off + 24)) -ne 0x010b) {
+              throw "${name}: not a PE32 x86 executable"
+            }
+            Write-Host "${name}: PE32 x86 (0x014c)"
+            $output = & $exe
+            if ($LASTEXITCODE -ne 0) { throw "${name}: failed" }
+            $output | Write-Output
+            if ($output -cnotcontains 'FRAME_CLOCK_OK') { throw "${name}: missing success marker" }
+          }
