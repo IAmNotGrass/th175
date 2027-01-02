@@ -128,4 +128,4 @@ node tools/test_web_original_shaders.mjs --game /path/to/th175
 - 异步工具加载：无效初始化结果后的重新建立行为尚未独立验收。
 - 图片预热调度：重复会话启停时的归属与旧会话取消边界尚未独立验收。
 - 启动器触控取消：待确认实际接入分支后核对双方取消合同；目前未确认相应公开接入，也不声称线上故障或修复。
-- Windows 普通测试入口：实际 SDK 与测试入口的组合及测试结果仍未独立验证。
+- Windows 普通测试入口：[Windows Server 2022 CI](https://github.com/IAmNotGrass/th175/actions/runs/53240283649) 已用 MSVC 19.29.30159、LINK 14.29.30159 与 SDK/UCRT 10.0.26100.0 在 /Od、/O2 两种优化配置下通过项目自有 FrameClock 的严格 x86 回归，产物均为 PE32、零警告；D3D/Windows 开发头的独立编译验收尚未完成，完整应用与历史环境仍未验证，本项不计历史字节匹配。
