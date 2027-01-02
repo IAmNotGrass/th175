@@ -130,23 +130,24 @@ int main(){
     // keeps every picture `k` refreshes apart, whatever the phase of the loop's first call;
     // counting time moves some by a refresh, at some phases (at 120 Hz about 16% of pictures
     // over 60 phases, up to 41% at one).
-    for(double hz:{60.0,120.0,240.0}){
-        const long k=std::lround(hz/60);
+    for(unsigned hz:{60u,120u,240u}){
+        const long k=std::lround(hz/60.0);
+        const size_t from=hz*2u;
         const double late=std::min(4.3,0.6*1000/hz);
         unsigned pictures=0,uneven=0,phases=0;
         for(uint32_t seed=1;seed<=12;++seed){
             const Display d=display(hz,30,seed,late,0.015);
-            FrameClock locked;const Played a=play(locked,d,hz*2,k);
-            FrameClock timed;timed.set_lock(false);const Played b=play(timed,d,hz*2,k);
+            FrameClock locked;const Played a=play(locked,d,from,k);
+            FrameClock timed;timed.set_lock(false);const Played b=play(timed,d,from,k);
             assert(locked.per_step==k && timed.per_step==0 && a.uneven==0);
             // Still 60 ticks a second (counted from the callback before `from`, whose gap the
             // first counted ticks cover).
-            const double seconds=(d.times.back()-d.times[(size_t)(hz*2)-1])/1000;
+            const double seconds=(d.times.back()-d.times[from-1])/1000;
             assert(std::fabs(a.ticks-seconds*60)<=2);
             pictures+=b.pictures;uneven+=b.uneven;phases+=b.uneven>0;
         }
-        std::printf("%.0f Hz, 12 phases: locked none a refresh off; by time %u of %u pictures, at %u phases\n",hz,uneven,pictures,phases);
-        if(hz==120)assert(uneven*20>pictures && phases>=3);
+        std::printf("%u Hz, 12 phases: locked none a refresh off; by time %u of %u pictures, at %u phases\n",hz,uneven,pictures,phases);
+        if(hz==120u)assert(uneven*20>pictures && phases>=3);
     }
     {   // 60 Hz with timestamps up to 4 ms off: one tick a frame once locked (by time, the 4 ms
         // allowance covers 2 ms either way).

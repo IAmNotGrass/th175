@@ -115,8 +115,8 @@ jobs:
           where link || exit /b 1
           mkdir "%RUNNER_TEMP%\ordinary-frame-clock" || exit /b 1
           pushd "%RUNNER_TEMP%\ordinary-frame-clock" || exit /b 1
-          "%MSVC_BIN%\cl.exe" -Bv /std:c++17 /EHsc /MD /fp:precise /W4 /UNDEBUG /Od /Fe"frame-clock-od.exe" /Fo"frame-clock-od.obj" "%GITHUB_WORKSPACE%\tools\test_frame_clock.cpp" || exit /b 1
-          "%MSVC_BIN%\cl.exe" /std:c++17 /EHsc /MD /fp:precise /W4 /UNDEBUG /O2 /Fe"frame-clock-o2.exe" /Fo"frame-clock-o2.obj" "%GITHUB_WORKSPACE%\tools\test_frame_clock.cpp" || exit /b 1
+          "%MSVC_BIN%\cl.exe" -Bv /std:c++17 /EHsc /MD /fp:precise /W4 /WX /UNDEBUG /Od /Fe"frame-clock-od.exe" /Fo"frame-clock-od.obj" "%GITHUB_WORKSPACE%\tools\test_frame_clock.cpp" || exit /b 1
+          "%MSVC_BIN%\cl.exe" /std:c++17 /EHsc /MD /fp:precise /W4 /WX /UNDEBUG /O2 /Fe"frame-clock-o2.exe" /Fo"frame-clock-o2.obj" "%GITHUB_WORKSPACE%\tools\test_frame_clock.cpp" || exit /b 1
           popd
       - name: Require x86 and run both assertion suites
         shell: pwsh
